@@ -7,13 +7,28 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 async function initDatabase() {
   console.log('[DB-Init] Initializing database...');
-  const connection = await mysql.createConnection({
-    host: process.env.DB_HOST || '127.0.0.1',
-    port: parseInt(process.env.DB_PORT || '3306', 10),
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    multipleStatements: true
-  });
+  let connConfig;
+
+  if (process.env.DATABASE_URL) {
+    connConfig = {
+      uri: process.env.DATABASE_URL,
+      multipleStatements: true
+    };
+  } else {
+    connConfig = {
+      host: process.env.DB_HOST || '127.0.0.1',
+      port: parseInt(process.env.DB_PORT || '3306', 10),
+      user: process.env.DB_USER || 'root',
+      password: process.env.DB_PASSWORD || '',
+      multipleStatements: true
+    };
+  }
+
+  if (process.env.DB_SSL === 'true') {
+    connConfig.ssl = { rejectUnauthorized: false };
+  }
+
+  const connection = await mysql.createConnection(connConfig);
 
   try {
     const schemaSql = fs.readFileSync(path.resolve(__dirname, '../../../database/schema.sql'), 'utf-8');

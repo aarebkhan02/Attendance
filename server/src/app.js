@@ -27,15 +27,18 @@ const settingsRoutes = require('./routes/settingsRoutes');
 
 const app = express();
 
+// Trust reverse proxy (essential for Render, Railway, Vercel headers, and rate limiting)
+app.set('trust proxy', 1);
+
 // Security Middlewares
 app.use(helmet({
   crossOriginResourcePolicy: false
 }));
 
-// Parse allowed client origins (supports comma-separated list in CLIENT_URL)
+// Parse allowed client origins (supports comma-separated list in CLIENT_URL and trims trailing slashes)
 const envOrigins = (process.env.CLIENT_URL || '')
   .split(',')
-  .map((url) => url.trim())
+  .map((url) => url.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 const defaultOrigins = [
