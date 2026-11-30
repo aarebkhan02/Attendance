@@ -5,6 +5,7 @@ import { ProtectedRoute } from './components/common/ProtectedRoute';
 
 // Auth Pages
 import { LoginPage } from './pages/auth/LoginPage';
+import { StudentSignupPage } from './pages/auth/StudentSignupPage';
 
 // Admin Pages
 import { AdminDashboard } from './pages/admin/AdminDashboard';
@@ -47,8 +48,11 @@ export const App = () => {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public Auth */}
+          {/* Public Auth & Registration */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/student/login" element={<LoginPage defaultRole="student" />} />
+          <Route path="/signup" element={<StudentSignupPage />} />
+          <Route path="/student/signup" element={<StudentSignupPage />} />
           <Route path="/" element={<RootRedirect />} />
 
           {/* Admin Routes */}

@@ -39,6 +39,18 @@ export const AuthProvider = ({ children }) => {
     throw new Error(res.data?.message || 'Login failed');
   };
 
+  const registerStudent = async (data) => {
+    const res = await api.post('/api/auth/student/register', data);
+    if (res.data?.success) {
+      if (res.data.token) {
+        localStorage.setItem('auth_token', res.data.token);
+      }
+      setUser(res.data.user);
+      return res.data;
+    }
+    throw new Error(res.data?.message || 'Registration failed');
+  };
+
   const logout = async () => {
     try {
       await api.post('/api/auth/logout');
@@ -52,7 +64,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refreshUser: checkAuth }}>
+    <AuthContext.Provider value={{ user, loading, login, registerStudent, logout, refreshUser: checkAuth }}>
       {children}
     </AuthContext.Provider>
   );

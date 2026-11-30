@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { LogIn, ShieldAlert, Users, GraduationCap, UserCheck } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { LogIn, ShieldAlert, Users, GraduationCap, UserCheck, UserPlus } from 'lucide-react';
 
-export const LoginPage = () => {
+export const LoginPage = ({ defaultRole }) => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('admin@college.edu');
-  const [password, setPassword] = useState('Admin@123');
+  const isStudentDefault = defaultRole === 'student';
+  const [email, setEmail] = useState(isStudentDefault ? 'student@college.edu' : 'admin@college.edu');
+  const [password, setPassword] = useState(isStudentDefault ? 'Student@123' : 'Admin@123');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -157,6 +158,20 @@ export const LoginPage = () => {
               )}
             </button>
           </form>
+
+          {/* New Student Sign Up Callout */}
+          <div className="mt-5 p-3.5 bg-blue-50/70 border border-blue-100 rounded-xl text-center">
+            <p className="text-xs text-slate-600">
+              New student attending this college?
+            </p>
+            <Link
+              to="/student/signup"
+              className="mt-1 inline-flex items-center space-x-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Create Student Account & Register &rarr;</span>
+            </Link>
+          </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-400">
             Powered by MySQL Prepared Statements & JWT HTTP-only Cookies
