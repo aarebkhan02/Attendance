@@ -31,18 +31,15 @@ A full-stack, enterprise-grade, role-based College Student Attendance Management
 
 ---
 
-## 2. Default Demo Login Credentials
+## 2. Initial Administrator Setup
 
-The system seeds ready-to-test accounts. A quick one-click credential selector is also provided on the login page:
+The system boots with a clean database and an initial Administrator account for first-time configuration:
 
-| Role | Email | Password | Details |
+| Role | Email | Default Password | Initial Action |
 | :--- | :--- | :--- | :--- |
-| **Admin** | `admin@college.edu` | `Admin@123` | Institutional Administrator |
-| **Faculty** | `faculty@college.edu` | `Faculty@123` | Dr. Alan Turing (CSE Department) |
-| **Faculty 2** | `faculty2@college.edu` | `Faculty@123` | Prof. Grace Hopper (ECE Department) |
-| **Student** | `student@college.edu` | `Student@123` | John Doe (Roll: CS2401) |
-| **Student 2** | `student2@college.edu` | `Student@123` | Jane Smith (Roll: CS2402) |
-| **Student (Defaulter)** | `student3@college.edu` | `Student@123` | Bob Wilson (Roll: CS2403 - Low Attendance Defaulter) |
+| **Admin** | `admin@college.edu` | `Admin@123` | Log in and change password in Admin Settings |
+
+Once logged in as Admin, you can add your institution's real departments, courses, sections, subjects, faculty members, and student enrollments. Zero sample student/faculty data is seeded, leaving a completely clean slate for real operational data.
 
 ---
 
