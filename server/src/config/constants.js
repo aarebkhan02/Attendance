@@ -1,0 +1,26 @@
+module.exports = {
+  ROLES: {
+    ADMIN: 'admin',
+    FACULTY: 'faculty',
+    STUDENT: 'student'
+  },
+  ATTENDANCE_STATUS: {
+    PRESENT: 'PRESENT',
+    ABSENT: 'ABSENT',
+    LATE: 'LATE',
+    EXCUSED: 'EXCUSED',
+    UNMARKED: 'UNMARKED'
+  },
+  SESSION_STATUS: {
+    SCHEDULED: 'SCHEDULED',
+    IN_PROGRESS: 'IN_PROGRESS',
+    COMPLETED: 'COMPLETED',
+    CANCELLED: 'CANCELLED'
+  },
+  ATTENDANCE_MODE: {
+    MANUAL: 'MANUAL',
+    QR: 'QR',
+    HYBRID: 'HYBRID'
+  },
+  DEFAULT_MIN_ATTENDANCE: 75
+};

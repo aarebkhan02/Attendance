@@ -1,0 +1,17 @@
+{
+  "name": "college-attendance-management-system",
+  "version": "1.0.0",
+  "description": "College Student Attendance Management System with React, Express and MySQL",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "start": "npm run start --prefix server",
+    "build": "npm run build --prefix client",
+    "db:init": "node server/src/scripts/initDb.js",
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
