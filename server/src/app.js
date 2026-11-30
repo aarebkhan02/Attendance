@@ -9,6 +9,7 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const { generalLimiter } = require('./middleware/rateLimiter');
 const { errorHandler } = require('./middleware/errorHandler');
+const { pool } = require('./config/db');
 
 // Route imports
 const authRoutes = require('./routes/authRoutes');
@@ -68,7 +69,7 @@ app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
 // Health Check Endpoints (Root & API levels for cloud deployment platforms)
-const healthResponse = (req, res) => {
+const basicHealthResponse = (req, res) => {
   res.json({
     status: 'ok',
     service: 'college-attendance-server',
@@ -78,9 +79,34 @@ const healthResponse = (req, res) => {
   });
 };
 
-app.get('/', healthResponse);
-app.get('/health', healthResponse);
-app.get('/api/health', healthResponse);
+app.get('/', basicHealthResponse);
+app.get('/health', basicHealthResponse);
+
+// Detailed API health check with database connection test
+app.get('/api/health', async (req, res) => {
+  let dbStatus = 'connected';
+  let dbError = null;
+  try {
+    await pool.query('SELECT 1');
+  } catch (err) {
+    dbStatus = 'disconnected';
+    dbError = err.message;
+  }
+
+  const statusCode = dbStatus === 'connected' ? 200 : 503;
+  res.status(statusCode).json({
+    status: dbStatus === 'connected' ? 'ok' : 'degraded',
+    service: 'college-attendance-server',
+    database: {
+      status: dbStatus,
+      target: process.env.DB_NAME || 'attendance_db',
+      ...(dbError ? { error: dbError } : {})
+    },
+    environment: process.env.NODE_ENV || 'development',
+    timestamp: new Date().toISOString(),
+    uptime: Math.floor(process.uptime())
+  });
+});
 
 // Apply rate limiter to /api
 app.use('/api', generalLimiter);
