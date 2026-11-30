@@ -1,16 +1,30 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { LogIn, ShieldAlert } from 'lucide-react';
+import { LogIn, ShieldAlert, Users, GraduationCap, UserCheck } from 'lucide-react';
 
 export const LoginPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('admin@college.edu');
+  const [password, setPassword] = useState('Admin@123');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const fillRole = (role) => {
+    setError('');
+    if (role === 'admin') {
+      setEmail('admin@college.edu');
+      setPassword('Admin@123');
+    } else if (role === 'faculty') {
+      setEmail('faculty@college.edu');
+      setPassword('Faculty@123');
+    } else if (role === 'student') {
+      setEmail('student@college.edu');
+      setPassword('Student@123');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -47,6 +61,51 @@ export const LoginPage = () => {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-6 shadow-sm rounded-2xl sm:px-10 border border-slate-200/80">
+          {/* Quick Role Fill Pills */}
+          <div className="mb-6 p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 text-center">
+              Select Role for Testing
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => fillRole('admin')}
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
+                  email === 'admin@college.edu'
+                    ? 'bg-purple-50 border-purple-300 text-purple-700 shadow-2xs font-bold'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5 text-purple-600" />
+                <span>Admin</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => fillRole('faculty')}
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
+                  email === 'faculty@college.edu'
+                    ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-2xs font-bold'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
+                <span>Faculty</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => fillRole('student')}
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
+                  email === 'student@college.edu'
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-2xs font-bold'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Student</span>
+              </button>
+            </div>
+          </div>
+
           {error && (
             <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start space-x-2.5 text-rose-700 text-xs font-medium">
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
