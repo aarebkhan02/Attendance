@@ -137,6 +137,13 @@ const changePassword = async (req, res, next) => {
     const userId = req.user.id;
 
     const [user] = await query('SELECT password_hash FROM users WHERE id = ?', [userId]);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User account not found.'
+      });
+    }
+
     const isMatch = await comparePassword(currentPassword, user.password_hash);
 
     if (!isMatch) {

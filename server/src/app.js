@@ -32,12 +32,19 @@ app.use(helmet({
   crossOriginResourcePolicy: false
 }));
 
-const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
+// Parse allowed client origins (supports comma-separated list in CLIENT_URL)
+const envOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((url) => url.trim())
+  .filter(Boolean);
+
+const defaultOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:3000'
 ];
+
+const allowedOrigins = Array.from(new Set([...envOrigins, ...defaultOrigins]));
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -57,18 +64,23 @@ app.use(cookieParser());
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
-// Apply rate limiter to /api
-app.use('/api', generalLimiter);
-
-// Health Check Endpoint
-app.get('/api/health', (req, res) => {
+// Health Check Endpoints (Root & API levels for cloud deployment platforms)
+const healthResponse = (req, res) => {
   res.json({
     status: 'ok',
     service: 'college-attendance-server',
+    environment: process.env.NODE_ENV || 'development',
     timestamp: new Date().toISOString(),
-    uptime: process.uptime()
+    uptime: Math.floor(process.uptime())
   });
-});
+};
+
+app.get('/', healthResponse);
+app.get('/health', healthResponse);
+app.get('/api/health', healthResponse);
+
+// Apply rate limiter to /api
+app.use('/api', generalLimiter);
 
 // Mount Routes
 app.use('/api/auth', authRoutes);

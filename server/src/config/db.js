@@ -4,18 +4,40 @@ const path = require('path');
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: parseInt(process.env.DB_PORT || '3306', 10),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'college_attendance',
-  waitForConnections: true,
-  connectionLimit: 15,
-  queueLimit: 0,
-  dateStrings: true, // Return dates as strings to avoid UTC shifting
-  charset: 'utf8mb4'
-});
+let poolConfig;
+
+if (process.env.DATABASE_URL) {
+  poolConfig = {
+    uri: process.env.DATABASE_URL,
+    waitForConnections: true,
+    connectionLimit: 15,
+    queueLimit: 0,
+    dateStrings: true,
+    charset: 'utf8mb4'
+  };
+} else {
+  poolConfig = {
+    host: process.env.DB_HOST || '127.0.0.1',
+    port: parseInt(process.env.DB_PORT || '3306', 10),
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'college_attendance',
+    waitForConnections: true,
+    connectionLimit: 15,
+    queueLimit: 0,
+    dateStrings: true, // Return dates as strings to avoid UTC shifting
+    charset: 'utf8mb4'
+  };
+}
+
+// Enable SSL if explicitly requested or in cloud environments
+if (process.env.DB_SSL === 'true') {
+  poolConfig.ssl = {
+    rejectUnauthorized: false
+  };
+}
+
+const pool = mysql.createPool(poolConfig);
 
 // Test connection on startup
 (async () => {
