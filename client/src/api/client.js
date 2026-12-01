@@ -28,9 +28,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && !window.location.pathname.includes('/login')) {
+    const requestUrl = error.config?.url || '';
+    const pathname = window.location.pathname;
+    const isAuthCheck = requestUrl.includes('/api/auth/me');
+    const isPublicAuthPage = pathname.includes('/login') || pathname.includes('/signup');
+
+    if (error.response?.status === 401 && !isAuthCheck && !isPublicAuthPage) {
       localStorage.removeItem('auth_token');
-      // If unauthorized, redirect to login
       window.location.href = '/login';
     }
     return Promise.reject(error);
