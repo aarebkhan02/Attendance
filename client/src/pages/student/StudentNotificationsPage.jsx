@@ -1,35 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import api from '../../api/client';
-import { Bell, Check, Info, AlertTriangle, CheckCircle } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { useNotifications } from '../../context/NotificationContext';
+import { Bell, Check, Info, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-react';
 
 export const StudentNotificationsPage = () => {
-  const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchNotifications = async () => {
-    try {
-      setLoading(true);
-      const res = await api.get('/api/notifications');
-      setNotifications(res.data?.data || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { notifications, loading, fetchNotifications, markAllRead } = useNotifications();
 
   useEffect(() => {
     fetchNotifications();
-  }, []);
-
-  const markAllRead = async () => {
-    try {
-      await api.patch('/api/notifications/all/read');
-      setNotifications(notifications.map((n) => ({ ...n, is_read: 1 })));
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  }, [fetchNotifications]);
 
   const getIcon = (type) => {
     switch (type) {
@@ -52,13 +30,24 @@ export const StudentNotificationsPage = () => {
           </p>
         </div>
 
-        <button
-          onClick={markAllRead}
-          className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold rounded-lg shadow-2xs flex items-center space-x-1.5"
-        >
-          <Check className="w-3.5 h-3.5" />
-          <span>Mark All Read</span>
-        </button>
+        <div className="flex items-center space-x-2">
+          <button
+            type="button"
+            onClick={() => fetchNotifications({ force: true })}
+            disabled={loading}
+            className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold rounded-lg shadow-2xs flex items-center space-x-1.5 disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            onClick={markAllRead}
+            className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold rounded-lg shadow-2xs flex items-center space-x-1.5"
+          >
+            <Check className="w-3.5 h-3.5" />
+            <span>Mark All Read</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
