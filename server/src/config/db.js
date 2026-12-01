@@ -35,6 +35,7 @@ if (process.env.DATABASE_URL) {
     queueLimit: 0,
     enableKeepAlive: true,
     keepAliveInitialDelay: 10000,
+    connectTimeout: 10000,
     dateStrings: true,
     charset: 'utf8mb4'
   };
@@ -60,6 +61,7 @@ if (process.env.DATABASE_URL) {
     queueLimit: 0,
     enableKeepAlive: true,
     keepAliveInitialDelay: 10000, // Sends TCP keepalive probes every 10s to prevent cloud idle timeout drops
+    connectTimeout: 10000,
     dateStrings: true, // Return dates as strings to avoid UTC date shifting
     charset: 'utf8mb4'
   };

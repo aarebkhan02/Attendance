@@ -83,19 +83,21 @@ const basicHealthResponse = (req, res) => {
 app.get('/', basicHealthResponse);
 app.get('/health', basicHealthResponse);
 
-// Detailed API health check with database connection test
+// Detailed API health check with non-blocking 3s database check for Render probes
 app.get('/api/health', async (req, res) => {
   let dbStatus = 'connected';
   let dbError = null;
   try {
-    await pool.query('SELECT 1');
+    await Promise.race([
+      pool.query('SELECT 1'),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Database check timeout')), 3000))
+    ]);
   } catch (err) {
     dbStatus = 'disconnected';
     dbError = err.message;
   }
 
-  const statusCode = dbStatus === 'connected' ? 200 : 503;
-  res.status(statusCode).json({
+  res.status(200).json({
     status: dbStatus === 'connected' ? 'ok' : 'degraded',
     service: 'college-attendance-server',
     database: {
