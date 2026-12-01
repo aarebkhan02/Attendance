@@ -45,7 +45,7 @@ const getFaculty = async (req, res, next) => {
       LEFT JOIN departments d ON f.department_id = d.id
       LEFT JOIN faculty_assignments fa ON f.id = fa.faculty_id
       ${whereClause}
-      GROUP BY f.id, u.id
+      GROUP BY f.id, f.employee_id, f.first_name, f.last_name, f.designation, f.phone, f.qualification, f.created_at, u.id, u.email, u.is_active, d.name, d.code
       ORDER BY f.first_name ASC
     `;
 

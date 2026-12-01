@@ -141,7 +141,7 @@ const getDefaultersReport = async (req, res, next) => {
       sql += ` AND ${conditions.join(' AND ')}`;
     }
 
-    sql += ' GROUP BY s.id, sub.id HAVING total_conducted > 0';
+    sql += ' GROUP BY s.id, s.roll_number, s.first_name, s.last_name, s.phone, u.email, d.code, sec.name, sub.id, sub.code, sub.name HAVING total_conducted > 0';
 
     const rows = await query(sql, params);
 

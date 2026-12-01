@@ -64,7 +64,7 @@ const getAdminDashboard = async (req, res, next) => {
       JOIN class_sessions cs ON cs.subject_id = sub.id
       JOIN attendance_records ar ON ar.session_id = cs.id
       WHERE cs.status = 'COMPLETED'
-      GROUP BY d.id
+      GROUP BY d.id, d.code, d.name
       ORDER BY d.code ASC
     `);
 
@@ -82,7 +82,7 @@ const getAdminDashboard = async (req, res, next) => {
       LEFT JOIN attendance_records ar ON ar.student_id = s.id
       LEFT JOIN class_sessions cs ON ar.session_id = cs.id AND cs.status = 'COMPLETED'
       WHERE u.is_active = 1
-      GROUP BY s.id
+      GROUP BY s.id, s.roll_number, s.first_name, s.last_name, d.code
       ORDER BY percentage ASC
     `);
 
@@ -211,7 +211,7 @@ const getFacultyDashboard = async (req, res, next) => {
       LEFT JOIN class_sessions cs ON cs.subject_id = sub.id AND cs.section_id = sec.id AND cs.status = 'COMPLETED'
       LEFT JOIN attendance_records ar ON ar.session_id = cs.id
       WHERE fa.faculty_id = ?
-      GROUP BY sub.id, sec.id
+      GROUP BY sub.id, sub.code, sub.name, sec.id, sec.name
       ORDER BY sub.code ASC
     `, [facultyId]);
 
@@ -259,7 +259,7 @@ const getStudentDashboard = async (req, res, next) => {
       LEFT JOIN class_sessions cs ON cs.subject_id = sub.id AND cs.section_id = e.section_id AND cs.status = 'COMPLETED'
       LEFT JOIN attendance_records ar ON ar.session_id = cs.id AND ar.student_id = e.student_id
       WHERE e.student_id = ? AND e.status = 'ACTIVE'
-      GROUP BY sub.id
+      GROUP BY sub.id, sub.code, sub.name, sub.credits
       ORDER BY sub.code ASC
     `, [studentId]);
 
