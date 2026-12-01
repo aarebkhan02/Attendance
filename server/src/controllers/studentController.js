@@ -20,6 +20,17 @@ const studentSchema = z.object({
   sectionId: z.coerce.number().positive()
 });
 
+const parsePagination = (rawPage, rawLimit) => {
+  const pageNum = Number(rawPage);
+  const limitNum = Number(rawLimit);
+
+  const safePage = Number.isInteger(pageNum) && pageNum >= 1 ? pageNum : 1;
+  const safeLimit = Number.isInteger(limitNum) && limitNum >= 1 ? Math.min(limitNum, 100) : 20;
+  const offset = (safePage - 1) * safeLimit;
+
+  return { safePage, safeLimit, offset };
+};
+
 const getStudents = async (req, res, next) => {
   try {
     const {
@@ -28,11 +39,11 @@ const getStudents = async (req, res, next) => {
       courseId,
       semesterId,
       sectionId,
-      page = 1,
-      limit = 20
+      page,
+      limit
     } = req.query;
 
-    const offset = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10);
+    const { safePage, safeLimit, offset } = parsePagination(page, limit);
     const params = [];
     let whereConditions = ['u.is_active = 1'];
 
@@ -88,19 +99,19 @@ const getStudents = async (req, res, next) => {
       LEFT JOIN sections sec ON s.current_section_id = sec.id
       ${whereClause}
       ORDER BY s.roll_number ASC
-      LIMIT ? OFFSET ?
+      LIMIT ${safeLimit} OFFSET ${offset}
     `;
 
-    const records = await query(sql, [...params, parseInt(limit, 10), offset]);
+    const records = await query(sql, params);
 
     res.json({
       success: true,
       data: records,
       pagination: {
         total,
-        page: parseInt(page, 10),
-        limit: parseInt(limit, 10),
-        totalPages: Math.ceil(total / parseInt(limit, 10))
+        page: safePage,
+        limit: safeLimit,
+        totalPages: Math.ceil(total / safeLimit)
       }
     });
   } catch (err) {
