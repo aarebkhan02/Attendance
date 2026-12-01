@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import { LogIn, ShieldAlert, Users, GraduationCap, UserCheck, UserPlus } from 'lucide-react';
+import { PasswordInput } from '../../components/common/PasswordInput';
 
 export const LoginPage = ({ defaultRole }) => {
   const { login } = useAuth();
@@ -12,20 +13,6 @@ export const LoginPage = ({ defaultRole }) => {
   const [password, setPassword] = useState(isStudentDefault ? 'Student@123' : 'Admin@123');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const fillRole = (role) => {
-    setError('');
-    if (role === 'admin') {
-      setEmail('admin@college.edu');
-      setPassword('Admin@123');
-    } else if (role === 'faculty') {
-      setEmail('faculty@college.edu');
-      setPassword('Faculty@123');
-    } else if (role === 'student') {
-      setEmail('student@college.edu');
-      setPassword('Student@123');
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -72,8 +59,8 @@ export const LoginPage = ({ defaultRole }) => {
                 type="button"
                 onClick={() => fillRole('admin')}
                 className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${email === 'admin@college.edu'
-                    ? 'bg-purple-50 border-purple-300 text-purple-700 shadow-2xs font-bold'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                  ? 'bg-purple-50 border-purple-300 text-purple-700 shadow-2xs font-bold'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
               >
                 <Users className="w-3.5 h-3.5 text-purple-600" />
@@ -83,8 +70,8 @@ export const LoginPage = ({ defaultRole }) => {
                 type="button"
                 onClick={() => fillRole('faculty')}
                 className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${email === 'faculty@college.edu'
-                    ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-2xs font-bold'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                  ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-2xs font-bold'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
               >
                 <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
@@ -94,8 +81,8 @@ export const LoginPage = ({ defaultRole }) => {
                 type="button"
                 onClick={() => fillRole('student')}
                 className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${email === 'student@college.edu'
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-2xs font-bold'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-2xs font-bold'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
               >
                 <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -130,13 +117,11 @@ export const LoginPage = ({ defaultRole }) => {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Password
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               />
             </div>
 

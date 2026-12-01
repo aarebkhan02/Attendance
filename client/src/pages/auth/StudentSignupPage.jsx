@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../../api/client';
 import { UserPlus, ShieldAlert, GraduationCap, ArrowRight, LogIn } from 'lucide-react';
+import { PasswordInput } from '../../components/common/PasswordInput';
 
 export const StudentSignupPage = () => {
   const { registerStudent } = useAuth();
@@ -434,15 +435,13 @@ export const StudentSignupPage = () => {
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                         Password * (min 6 chars)
                       </label>
-                      <input
-                        type="password"
+                      <PasswordInput
                         name="password"
                         required
                         minLength={6}
                         value={formData.password}
                         onChange={handleChange}
                         placeholder="••••••••"
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                       />
                     </div>
 
@@ -450,15 +449,13 @@ export const StudentSignupPage = () => {
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                         Confirm Password *
                       </label>
-                      <input
-                        type="password"
+                      <PasswordInput
                         name="confirmPassword"
                         required
                         minLength={6}
                         value={formData.confirmPassword}
                         onChange={handleChange}
                         placeholder="••••••••"
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                       />
                     </div>
                   </div>
