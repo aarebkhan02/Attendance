@@ -3,6 +3,7 @@ import api from '../../api/client';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { AlertBanner, ErrorState, EmptyState } from '../../components/common/Feedback';
+import { PasswordInput } from '../../components/common/PasswordInput';
 import { Search, Plus, GraduationCap } from 'lucide-react';
 
 export const FacultyManagement = () => {
@@ -19,6 +20,7 @@ export const FacultyManagement = () => {
 
   const [formData, setFormData] = useState({
     email: '',
+    password: '',
     employeeId: '',
     firstName: '',
     lastName: '',
@@ -56,7 +58,7 @@ export const FacultyManagement = () => {
       setModalError('');
       await api.post('/api/faculty', formData);
       setShowAddModal(false);
-      setMessage('Faculty member created successfully! (Default Password: Faculty@123)');
+      setMessage('Faculty member created successfully!');
       fetchData();
     } catch (err) {
       setModalError(err.response?.data?.message || 'Error creating faculty');
@@ -77,6 +79,7 @@ export const FacultyManagement = () => {
               setModalError('');
               setFormData({
                 email: '',
+                password: '',
                 employeeId: `FAC${Date.now().toString().slice(-3)}`,
                 firstName: '',
                 lastName: '',
@@ -219,7 +222,7 @@ export const FacultyManagement = () => {
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         title="Add Faculty Member"
-        subtitle="Default initial password will be set to Faculty@123."
+        subtitle="Create a faculty profile and login credentials."
       >
         <form id="add-faculty-form" onSubmit={handleCreate} className="space-y-4">
           <AlertBanner type="error" message={modalError} onDismiss={() => setModalError('')} />
@@ -269,6 +272,16 @@ export const FacultyManagement = () => {
                 className="ui-input"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="ui-label">Password * (min 6 chars)</label>
+            <PasswordInput
+              required
+              minLength={6}
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
