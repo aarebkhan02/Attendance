@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import api, { API_BASE_URL } from '../../api/client';
-import { FileSpreadsheet, AlertTriangle, ShieldCheck, Download, Filter } from 'lucide-react';
-import { RecoveryCalculatorCard } from '../../components/common/RecoveryCalculatorCard';
+import { PageHeader } from '../../components/common/PageHeader';
+import { ErrorState, EmptyState } from '../../components/common/Feedback';
+import { FileSpreadsheet, AlertTriangle, ShieldCheck } from 'lucide-react';
 
 export const ReportsPage = () => {
   const [defaulters, setDefaulters] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [minThreshold, setMinThreshold] = useState(75);
   const [subjects, setSubjects] = useState([]);
   const [sections, setSections] = useState([]);
 
-  // Filters
   const [selectedSubject, setSelectedSubject] = useState('');
   const [selectedSection, setSelectedSection] = useState('');
 
@@ -30,6 +31,7 @@ export const ReportsPage = () => {
   const fetchDefaulters = async () => {
     try {
       setLoading(true);
+      setError('');
       const params = new URLSearchParams();
       if (selectedSubject) params.append('subjectId', selectedSubject);
       if (selectedSection) params.append('sectionId', selectedSection);
@@ -38,9 +40,11 @@ export const ReportsPage = () => {
       if (res.data?.success) {
         setDefaulters(res.data.data || []);
         setMinThreshold(res.data.minThreshold || 75);
+      } else {
+        setError('Unable to load defaulter report.');
       }
     } catch (err) {
-      console.error(err);
+      setError(err.response?.data?.message || 'Failed to load defaulter report.');
     } finally {
       setLoading(false);
     }
@@ -63,30 +67,28 @@ export const ReportsPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight">Defaulter & Attendance Reports</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Identify low attendance students, calculate recovery requirements, and export reports.
-          </p>
-        </div>
-
-        <button
-          onClick={handleExportExcel}
-          className="px-4 py-2.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center space-x-2 shadow-xs transition-colors"
-        >
-          <FileSpreadsheet className="w-4 h-4" />
-          <span>Export All to Excel (.xlsx)</span>
-        </button>
-      </div>
+      <PageHeader
+        title="Defaulter & Attendance Reports"
+        subtitle="Identify low attendance students, calculate recovery requirements, and export Excel reports."
+        actions={
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors cursor-pointer w-full sm:w-auto"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Export to Excel (.xlsx)</span>
+          </button>
+        }
+      />
 
       {/* Filter Row */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row gap-3">
+      <div className="ui-card p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3">
         <select
+          aria-label="Filter by subject"
           value={selectedSubject}
           onChange={(e) => setSelectedSubject(e.target.value)}
-          className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+          className="ui-select sm:max-w-xs text-xs sm:text-sm"
         >
           <option value="">All Subjects</option>
           {subjects.map((s) => (
@@ -95,9 +97,10 @@ export const ReportsPage = () => {
         </select>
 
         <select
+          aria-label="Filter by section"
           value={selectedSection}
           onChange={(e) => setSelectedSection(e.target.value)}
-          className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+          className="ui-select sm:max-w-xs text-xs sm:text-sm"
         >
           <option value="">All Sections</option>
           {sections.map((s) => (
@@ -107,75 +110,108 @@ export const ReportsPage = () => {
       </div>
 
       {/* Defaulter Alert Header */}
-      <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 rounded-xl bg-rose-100 text-rose-700">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="font-bold text-sm text-rose-900">
-              Low Attendance Defaulters List (&lt; {minThreshold}%)
-            </h4>
-            <p className="text-xs text-rose-700">
-              Found <strong>{defaulters.length}</strong> student-subject records below the mandatory threshold.
-            </p>
-          </div>
+      <div className="p-4 bg-rose-50/90 border border-rose-200 rounded-2xl flex items-start sm:items-center gap-3">
+        <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+          <AlertTriangle className="w-5 h-5" />
+        </div>
+        <div>
+          <h2 className="font-bold text-sm text-rose-900">
+            Low Attendance Defaulters List (&lt; {minThreshold}%)
+          </h2>
+          <p className="text-xs text-rose-700 mt-0.5">
+            Found <strong>{defaulters.length}</strong> student-subject records below the mandatory threshold.
+          </p>
         </div>
       </div>
 
-      {/* Defaulters Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
-              <tr>
-                <th className="py-3 px-4">Roll Number</th>
-                <th className="py-3 px-4">Student Name</th>
-                <th className="py-3 px-4">Subject</th>
-                <th className="py-3 px-4">Attended / Total</th>
-                <th className="py-3 px-4">Current %</th>
-                <th className="py-3 px-4">Recovery Requirement</th>
-                <th className="py-3 px-4">Contact Phone</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
-              {loading ? (
-                <tr>
-                  <td colSpan="7" className="py-12 text-center text-slate-400">Calculating attendance statistics...</td>
-                </tr>
-              ) : defaulters.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="py-12 text-center text-slate-400">
-                    No defaulters found! All enrolled students have attended &ge; {minThreshold}% of lectures.
-                  </td>
-                </tr>
-              ) : (
-                defaulters.map((d) => (
-                  <tr key={`${d.student_id}-${d.subject_id}`} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-4 font-bold text-slate-900">{d.roll_number}</td>
-                    <td className="py-3 px-4 font-semibold text-slate-800">{d.first_name} {d.last_name}</td>
-                    <td className="py-3 px-4">{d.subject_code} - {d.subject_name}</td>
-                    <td className="py-3 px-4 font-bold">
-                      {d.attended} / {d.totalConducted}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded font-extrabold text-xs bg-rose-100 text-rose-700">
+      {error ? (
+        <ErrorState title="Failed to load defaulter report" message={error} onRetry={fetchDefaulters} />
+      ) : (
+        <div className="ui-card overflow-hidden">
+          {loading ? (
+            <div className="p-5 space-y-3 animate-pulse">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-12 bg-slate-100 rounded-xl" />
+              ))}
+            </div>
+          ) : defaulters.length === 0 ? (
+            <EmptyState
+              icon={ShieldCheck}
+              title="No defaulters found"
+              description={`All enrolled students currently have attended >= ${minThreshold}% of lectures.`}
+            />
+          ) : (
+            <>
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {defaulters.map((d) => (
+                  <div key={`${d.student_id}-${d.subject_id}`} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 truncate">{d.first_name} {d.last_name}</p>
+                        <p className="text-xs font-mono text-slate-500">{d.roll_number}</p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-lg font-extrabold text-xs bg-rose-100 text-rose-700 shrink-0 tabular-nums">
                         {d.percentage}%
                       </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="text-amber-800 font-bold bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
-                        Must attend {d.classesNeededToReachThreshold} consecutive lecture{d.classesNeededToReachThreshold === 1 ? '' : 's'}
+                    </div>
+                    <p className="text-xs text-slate-700 font-medium">
+                      {d.subject_code} - {d.subject_name}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-slate-700 tabular-nums">
+                        Attended: {d.attended} / {d.totalConducted}
                       </span>
-                    </td>
-                    <td className="py-3 px-4 text-slate-500">{d.phone || 'N/A'}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                      <span className="text-slate-500">{d.phone || 'No phone'}</span>
+                    </div>
+                    <div className="text-xs text-amber-800 font-bold bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
+                      Must attend {d.classesNeededToReachThreshold} consecutive lecture{d.classesNeededToReachThreshold === 1 ? '' : 's'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
+                    <tr>
+                      <th className="py-3.5 px-4">Roll Number</th>
+                      <th className="py-3.5 px-4">Student Name</th>
+                      <th className="py-3.5 px-4">Subject</th>
+                      <th className="py-3.5 px-4">Attended / Total</th>
+                      <th className="py-3.5 px-4">Current %</th>
+                      <th className="py-3.5 px-4">Recovery Requirement</th>
+                      <th className="py-3.5 px-4">Contact Phone</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-700">
+                    {defaulters.map((d) => (
+                      <tr key={`${d.student_id}-${d.subject_id}`} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3.5 px-4 font-mono font-bold text-slate-900">{d.roll_number}</td>
+                        <td className="py-3.5 px-4 font-semibold text-slate-900">{d.first_name} {d.last_name}</td>
+                        <td className="py-3.5 px-4">{d.subject_code} - {d.subject_name}</td>
+                        <td className="py-3.5 px-4 font-bold tabular-nums">{d.attended} / {d.totalConducted}</td>
+                        <td className="py-3.5 px-4">
+                          <span className="px-2.5 py-0.5 rounded-md font-extrabold text-xs bg-rose-100 text-rose-700 tabular-nums">
+                            {d.percentage}%
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className="text-amber-800 font-bold bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+                            Attend {d.classesNeededToReachThreshold} consecutive lecture{d.classesNeededToReachThreshold === 1 ? '' : 's'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-500">{d.phone || 'N/A'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 };

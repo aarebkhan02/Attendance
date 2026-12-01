@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api/client';
-import { Search, Plus, Filter, Upload, Check, AlertCircle } from 'lucide-react';
+import { PageHeader } from '../../components/common/PageHeader';
+import { Modal } from '../../components/common/Modal';
+import { AlertBanner, ErrorState, EmptyState } from '../../components/common/Feedback';
+import { Search, Plus, Upload, Users, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export const StudentsManagement = () => {
   const [students, setStudents] = useState([]);
@@ -18,11 +21,13 @@ export const StudentsManagement = () => {
   const [selectedSec, setSelectedSec] = useState('');
 
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState('');
   const [message, setMessage] = useState('');
 
-  // Form State
   const [formData, setFormData] = useState({
     email: '',
     admissionNumber: '',
@@ -37,7 +42,6 @@ export const StudentsManagement = () => {
     sectionId: ''
   });
 
-  // Import State
   const [importJson, setImportJson] = useState('');
 
   const fetchDropdowns = async () => {
@@ -60,6 +64,7 @@ export const StudentsManagement = () => {
   const fetchStudents = async (page = 1) => {
     try {
       setLoading(true);
+      setError('');
       const params = new URLSearchParams({
         page,
         limit: 15,
@@ -73,10 +78,12 @@ export const StudentsManagement = () => {
       const res = await api.get(`/api/students?${params.toString()}`);
       if (res.data?.success) {
         setStudents(res.data.data || []);
-        setPagination(res.data.pagination);
+        setPagination(res.data.pagination || { total: 0, page: 1, limit: 15, totalPages: 1 });
+      } else {
+        setError('Unable to load student directory.');
       }
     } catch (err) {
-      console.error(err);
+      setError(err.response?.data?.message || 'Failed to load students.');
     } finally {
       setLoading(false);
     }
@@ -93,96 +100,104 @@ export const StudentsManagement = () => {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
+      setSubmitting(true);
+      setModalError('');
       await api.post('/api/students', formData);
       setShowAddModal(false);
       setMessage('Student added and enrolled in subjects successfully!');
       fetchStudents(1);
     } catch (err) {
-      alert(err.response?.data?.message || 'Error creating student');
+      setModalError(err.response?.data?.message || 'Error creating student');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleImport = async (e) => {
     e.preventDefault();
     try {
+      setSubmitting(true);
+      setModalError('');
       const parsed = JSON.parse(importJson);
       const res = await api.post('/api/students/import', { students: parsed });
       setShowImportModal(false);
+      setImportJson('');
       setMessage(res.data.message);
       fetchStudents(1);
     } catch (err) {
-      alert('Invalid JSON format or error importing: ' + (err.message || 'Error'));
+      setModalError(err.response?.data?.message || err.message || 'Invalid JSON format or import failed.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight">Student Directory</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Manage student registrations, academic enrollments and credentials.
-          </p>
-        </div>
+      <PageHeader
+        title="Student Directory"
+        subtitle="Manage student registrations, academic enrollments, and credentials."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setModalError('');
+                setShowImportModal(true);
+              }}
+              className="ui-btn-secondary w-full sm:w-auto"
+            >
+              <Upload className="w-4 h-4" />
+              <span>Import JSON</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setModalError('');
+                setFormData({
+                  email: '',
+                  admissionNumber: `ADM${Date.now().toString().slice(-4)}`,
+                  rollNumber: `CS24${Date.now().toString().slice(-2)}`,
+                  firstName: '',
+                  lastName: '',
+                  gender: 'MALE',
+                  phone: '',
+                  departmentId: departments[0]?.id || '',
+                  courseId: courses[0]?.id || '',
+                  semesterId: semesters[0]?.id || '',
+                  sectionId: sections[0]?.id || ''
+                });
+                setShowAddModal(true);
+              }}
+              className="ui-btn-primary w-full sm:w-auto"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Student</span>
+            </button>
+          </>
+        }
+      />
 
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => setShowImportModal(true)}
-            className="px-3 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center space-x-1.5 shadow-2xs"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span>Import JSON</span>
-          </button>
-          <button
-            onClick={() => {
-              setFormData({
-                email: '',
-                admissionNumber: `ADM${Date.now().toString().slice(-4)}`,
-                rollNumber: `CS24${Date.now().toString().slice(-2)}`,
-                firstName: '',
-                lastName: '',
-                gender: 'MALE',
-                phone: '',
-                departmentId: departments[0]?.id || '',
-                courseId: courses[0]?.id || '',
-                semesterId: semesters[0]?.id || '',
-                sectionId: sections[0]?.id || ''
-              });
-              setShowAddModal(true);
-            }}
-            className="px-3.5 py-2 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center space-x-1.5 shadow-xs"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Student</span>
-          </button>
-        </div>
-      </div>
-
-      {message && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-semibold flex items-center justify-between">
-          <span>{message}</span>
-          <button onClick={() => setMessage('')} className="text-emerald-600 hover:text-emerald-800 font-bold">×</button>
-        </div>
-      )}
+      <AlertBanner type="success" message={message} onDismiss={() => setMessage('')} />
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+      <div className="ui-card p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="relative sm:col-span-2 lg:col-span-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
+            aria-label="Search students"
             placeholder="Search name, roll..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:ring-1 focus:ring-blue-500"
+            className="ui-input pl-10 text-xs sm:text-sm"
           />
         </div>
 
         <select
+          aria-label="Filter by department"
           value={selectedDept}
           onChange={(e) => setSelectedDept(e.target.value)}
-          className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700"
+          className="ui-select text-xs sm:text-sm"
         >
           <option value="">All Departments</option>
           {departments.map((d) => (
@@ -191,9 +206,10 @@ export const StudentsManagement = () => {
         </select>
 
         <select
+          aria-label="Filter by course"
           value={selectedCourse}
           onChange={(e) => setSelectedCourse(e.target.value)}
-          className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700"
+          className="ui-select text-xs sm:text-sm"
         >
           <option value="">All Courses</option>
           {courses.map((c) => (
@@ -202,9 +218,10 @@ export const StudentsManagement = () => {
         </select>
 
         <select
+          aria-label="Filter by semester"
           value={selectedSem}
           onChange={(e) => setSelectedSem(e.target.value)}
-          className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700"
+          className="ui-select text-xs sm:text-sm"
         >
           <option value="">All Semesters</option>
           {semesters.map((s) => (
@@ -213,9 +230,10 @@ export const StudentsManagement = () => {
         </select>
 
         <select
+          aria-label="Filter by section"
           value={selectedSec}
           onChange={(e) => setSelectedSec(e.target.value)}
-          className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700"
+          className="ui-select text-xs sm:text-sm"
         >
           <option value="">All Sections</option>
           {sections.map((s) => (
@@ -224,273 +242,296 @@ export const StudentsManagement = () => {
         </select>
       </div>
 
-      {/* Students Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-              <tr>
-                <th className="py-3 px-4">Roll Number</th>
-                <th className="py-3 px-4">Student Name</th>
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4">Department</th>
-                <th className="py-3 px-4">Course & Sem</th>
-                <th className="py-3 px-4">Section</th>
-                <th className="py-3 px-4">Admission No</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
-              {loading ? (
-                <tr>
-                  <td colSpan="7" className="py-12 text-center text-slate-400">Loading students...</td>
-                </tr>
-              ) : students.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="py-12 text-center text-slate-400">No students found matching filters.</td>
-                </tr>
-              ) : (
-                students.map((st) => (
-                  <tr key={st.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 px-4 font-bold text-slate-900">{st.roll_number}</td>
-                    <td className="py-3 px-4 font-semibold text-slate-800">
-                      {st.first_name} {st.last_name}
-                    </td>
-                    <td className="py-3 px-4 text-slate-500">{st.email}</td>
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+      {error ? (
+        <ErrorState title="Failed to load students" message={error} onRetry={() => fetchStudents(pagination.page)} />
+      ) : (
+        <div className="ui-card overflow-hidden">
+          {loading ? (
+            <div className="p-5 space-y-3 animate-pulse">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="h-12 bg-slate-100 rounded-xl" />
+              ))}
+            </div>
+          ) : students.length === 0 ? (
+            <EmptyState
+              icon={Users}
+              title="No students found"
+              description="No student records matched the current search or filter criteria."
+            />
+          ) : (
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {students.map((st) => (
+                  <div key={st.id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 truncate">
+                          {st.first_name} {st.last_name}
+                        </p>
+                        <p className="text-xs text-slate-500 break-all">{st.email}</p>
+                      </div>
+                      <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 shrink-0">
+                        {st.roll_number}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold">
                         {st.department_code || 'CSE'}
                       </span>
-                    </td>
-                    <td className="py-3 px-4">{st.course_code} - Sem {st.semester_number}</td>
-                    <td className="py-3 px-4 font-medium text-slate-600">{st.section_name}</td>
-                    <td className="py-3 px-4 text-slate-400">{st.admission_number}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                      <span>{st.course_code} • Sem {st.semester_number}</span>
+                      <span>• {st.section_name}</span>
+                    </div>
 
-        {/* Pagination Footer */}
-        <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Total: <strong>{pagination.total}</strong> students</span>
-          <div className="flex items-center space-x-2">
-            <button
-              disabled={pagination.page <= 1}
-              onClick={() => fetchStudents(pagination.page - 1)}
-              className="px-2.5 py-1 bg-white border border-slate-200 rounded disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <span>Page {pagination.page} of {pagination.totalPages || 1}</span>
-            <button
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => fetchStudents(pagination.page + 1)}
-              className="px-2.5 py-1 bg-white border border-slate-200 rounded disabled:opacity-50"
-            >
-              Next
-            </button>
+                    <p className="text-[11px] text-slate-400 font-mono">
+                      Admission: {st.admission_number}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs sm:text-sm">
+                  <thead className="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+                    <tr>
+                      <th className="py-3.5 px-4">Roll Number</th>
+                      <th className="py-3.5 px-4">Student Name</th>
+                      <th className="py-3.5 px-4">Email</th>
+                      <th className="py-3.5 px-4">Department</th>
+                      <th className="py-3.5 px-4">Course & Sem</th>
+                      <th className="py-3.5 px-4">Section</th>
+                      <th className="py-3.5 px-4">Admission No</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-700 text-xs">
+                    {students.map((st) => (
+                      <tr key={st.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3.5 px-4 font-mono font-bold text-slate-900">{st.roll_number}</td>
+                        <td className="py-3.5 px-4 font-semibold text-slate-900">
+                          {st.first_name} {st.last_name}
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-500">{st.email}</td>
+                        <td className="py-3.5 px-4">
+                          <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">
+                            {st.department_code || 'CSE'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4">{st.course_code} - Sem {st.semester_number}</td>
+                        <td className="py-3.5 px-4 font-medium text-slate-700">{st.section_name}</td>
+                        <td className="py-3.5 px-4 font-mono text-slate-400">{st.admission_number}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {/* Responsive Pagination Footer */}
+          <div className="p-3.5 sm:px-4 bg-slate-50/80 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+            <span>Total: <strong className="text-slate-900">{pagination.total}</strong> students</span>
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+              <button
+                type="button"
+                disabled={pagination.page <= 1 || loading}
+                onClick={() => fetchStudents(pagination.page - 1)}
+                className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Previous</span>
+              </button>
+              <span className="font-medium tabular-nums">
+                Page {pagination.page} of {pagination.totalPages || 1}
+              </span>
+              <button
+                type="button"
+                disabled={pagination.page >= pagination.totalPages || loading}
+                onClick={() => fetchStudents(pagination.page + 1)}
+                className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Add Student Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="font-bold text-slate-800 text-base">Enroll New Student</h3>
-              <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg">×</button>
+      <Modal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="Enroll New Student"
+        subtitle="Default initial password will be set to Student@123."
+      >
+        <form id="add-student-form" onSubmit={handleCreate} className="space-y-4">
+          <AlertBanner type="error" message={modalError} onDismiss={() => setModalError('')} />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="ui-label">First Name *</label>
+              <input
+                type="text"
+                required
+                value={formData.firstName}
+                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                className="ui-input"
+              />
+            </div>
+            <div>
+              <label className="ui-label">Last Name *</label>
+              <input
+                type="text"
+                required
+                value={formData.lastName}
+                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                className="ui-input"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="ui-label">Email Address *</label>
+            <input
+              type="email"
+              required
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              placeholder="student@college.edu"
+              className="ui-input"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="ui-label">Roll Number *</label>
+              <input
+                type="text"
+                required
+                value={formData.rollNumber}
+                onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })}
+                className="ui-input font-mono"
+              />
+            </div>
+            <div>
+              <label className="ui-label">Admission Number *</label>
+              <input
+                type="text"
+                required
+                value={formData.admissionNumber}
+                onChange={(e) => setFormData({ ...formData, admissionNumber: e.target.value })}
+                className="ui-input font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="ui-label">Department *</label>
+              <select
+                required
+                value={formData.departmentId}
+                onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
+                className="ui-select"
+              >
+                <option value="">Select Department</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+              </select>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">First Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.firstName}
-                    onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Last Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Email Address *</label>
-                <input
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="student@college.edu"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Roll Number *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.rollNumber}
-                    onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Admission Number *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.admissionNumber}
-                    onChange={(e) => setFormData({ ...formData, admissionNumber: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Department *</label>
-                  <select
-                    required
-                    value={formData.departmentId}
-                    onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
-                  >
-                    <option value="">Select Department</option>
-                    {departments.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Course *</label>
-                  <select
-                    required
-                    value={formData.courseId}
-                    onChange={(e) => setFormData({ ...formData, courseId: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
-                  >
-                    <option value="">Select Course</option>
-                    {courses.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Semester *</label>
-                  <select
-                    required
-                    value={formData.semesterId}
-                    onChange={(e) => setFormData({ ...formData, semesterId: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
-                  >
-                    <option value="">Select Semester</option>
-                    {semesters.map((s) => (
-                      <option key={s.id} value={s.id}>Semester {s.semester_number}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Section *</label>
-                  <select
-                    required
-                    value={formData.sectionId}
-                    onChange={(e) => setFormData({ ...formData, sectionId: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
-                  >
-                    <option value="">Select Section</option>
-                    {sections.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <p className="text-[11px] text-slate-400 italic pt-1">
-                Note: Default initial login password will be set to <strong>Student@123</strong>.
-              </p>
-
-              <div className="pt-3 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold"
-                >
-                  Create & Enroll
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className="ui-label">Course *</label>
+              <select
+                required
+                value={formData.courseId}
+                onChange={(e) => setFormData({ ...formData, courseId: e.target.value })}
+                className="ui-select"
+              >
+                <option value="">Select Course</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </div>
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="ui-label">Semester *</label>
+              <select
+                required
+                value={formData.semesterId}
+                onChange={(e) => setFormData({ ...formData, semesterId: e.target.value })}
+                className="ui-select"
+              >
+                <option value="">Select Semester</option>
+                {semesters.map((s) => (
+                  <option key={s.id} value={s.id}>Semester {s.semester_number}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="ui-label">Section *</label>
+              <select
+                required
+                value={formData.sectionId}
+                onChange={(e) => setFormData({ ...formData, sectionId: e.target.value })}
+                className="ui-select"
+              >
+                <option value="">Select Section</option>
+                {sections.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </form>
+        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <button type="button" onClick={() => setShowAddModal(false)} className="ui-btn-secondary w-full sm:w-auto">
+            Cancel
+          </button>
+          <button type="submit" form="add-student-form" disabled={submitting} className="ui-btn-primary w-full sm:w-auto">
+            {submitting ? 'Creating...' : 'Create & Enroll'}
+          </button>
         </div>
-      )}
+      </Modal>
 
       {/* Import JSON Modal */}
-      {showImportModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="font-bold text-slate-800 text-base">Bulk Import Students</h3>
-              <button onClick={() => setShowImportModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg">×</button>
-            </div>
+      <Modal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        title="Bulk Import Students"
+        subtitle="Paste a JSON array of student objects to enroll in batch."
+      >
+        <form id="import-students-form" onSubmit={handleImport} className="space-y-3">
+          <AlertBanner type="error" message={modalError} onDismiss={() => setModalError('')} />
 
-            <form onSubmit={handleImport} className="space-y-3 text-xs">
-              <p className="text-slate-500">
-                Paste JSON array containing: <code>[{`{"email", "rollNumber", "admissionNumber", "firstName", "lastName", "departmentId", "courseId", "semesterId", "sectionId"}`}]</code>
-              </p>
-              <textarea
-                rows="8"
-                required
-                value={importJson}
-                onChange={(e) => setImportJson(e.target.value)}
-                placeholder='[{"email":"alex@college.edu","rollNumber":"CS2405","admissionNumber":"ADM2024005","firstName":"Alex","lastName":"Rider","departmentId":1,"courseId":1,"semesterId":1,"sectionId":1}]'
-                className="w-full font-mono text-xs p-3 bg-slate-50 border border-slate-200 rounded-lg"
-              />
-
-              <div className="pt-3 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowImportModal(false)}
-                  className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold"
-                >
-                  Import Students
-                </button>
-              </div>
-            </form>
+          <p className="text-xs text-slate-500 break-words leading-relaxed">
+            Required keys: <code className="text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">email, rollNumber, admissionNumber, firstName, lastName, departmentId, courseId, semesterId, sectionId</code>
+          </p>
+          <textarea
+            rows="7"
+            required
+            value={importJson}
+            onChange={(e) => setImportJson(e.target.value)}
+            placeholder='[{"email":"alex@college.edu","rollNumber":"CS2405","admissionNumber":"ADM2024005","firstName":"Alex","lastName":"Rider","departmentId":1,"courseId":1,"semesterId":1,"sectionId":1}]'
+            className="ui-input font-mono text-xs min-h-[160px]"
+          />
+          <div className="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" onClick={() => setShowImportModal(false)} className="ui-btn-secondary w-full sm:w-auto">
+              Cancel
+            </button>
+            <button type="submit" form="import-students-form" disabled={submitting} className="ui-btn-primary w-full sm:w-auto">
+              {submitting ? 'Importing...' : 'Import Students'}
+            </button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 };
