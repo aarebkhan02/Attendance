@@ -71,11 +71,10 @@ export const LoginPage = ({ defaultRole }) => {
               <button
                 type="button"
                 onClick={() => fillRole('admin')}
-                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
-                  email === 'admin@college.edu'
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${email === 'admin@college.edu'
                     ? 'bg-purple-50 border-purple-300 text-purple-700 shadow-2xs font-bold'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`}
+                  }`}
               >
                 <Users className="w-3.5 h-3.5 text-purple-600" />
                 <span>Admin</span>
@@ -83,11 +82,10 @@ export const LoginPage = ({ defaultRole }) => {
               <button
                 type="button"
                 onClick={() => fillRole('faculty')}
-                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
-                  email === 'faculty@college.edu'
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${email === 'faculty@college.edu'
                     ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-2xs font-bold'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`}
+                  }`}
               >
                 <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
                 <span>Faculty</span>
@@ -95,11 +93,10 @@ export const LoginPage = ({ defaultRole }) => {
               <button
                 type="button"
                 onClick={() => fillRole('student')}
-                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
-                  email === 'student@college.edu'
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${email === 'student@college.edu'
                     ? 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-2xs font-bold'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`}
+                  }`}
               >
                 <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Student</span>
@@ -173,9 +170,7 @@ export const LoginPage = ({ defaultRole }) => {
             </Link>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-400">
-            Powered by MySQL Prepared Statements & JWT HTTP-only Cookies
-          </div>
+
         </div>
       </div>
     </div>
