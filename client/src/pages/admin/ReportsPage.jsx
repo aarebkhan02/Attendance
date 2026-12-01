@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import api from '../../api/client';
+import api, { API_BASE_URL } from '../../api/client';
 import { FileSpreadsheet, AlertTriangle, ShieldCheck, Download, Filter } from 'lucide-react';
 import { RecoveryCalculatorCard } from '../../components/common/RecoveryCalculatorCard';
 
@@ -58,7 +58,7 @@ export const ReportsPage = () => {
     const params = new URLSearchParams();
     if (selectedSubject) params.append('subjectId', selectedSubject);
     if (selectedSection) params.append('sectionId', selectedSection);
-    window.open(`/api/reports/export/excel?${params.toString()}`, '_blank');
+    window.open(`${API_BASE_URL}/api/reports/export/excel?${params.toString()}`, '_blank');
   };
 
   return (
