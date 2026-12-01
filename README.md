@@ -219,7 +219,7 @@ npm run dev
   - Root directory: `client`
   - Build command: `npm run build`
   - Output directory: `dist`
-  - Environment variable: `VITE_API_BASE_URL=https://your-backend.onrender.com`
+  - Environment variable: `API_BASE_URL=https://your-backend.onrender.com`
 - **Backend (Render)**:
   - Environment: Node
   - Root directory: `server`
