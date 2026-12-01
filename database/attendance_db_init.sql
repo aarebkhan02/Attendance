@@ -481,12 +481,26 @@ INSERT IGNORE INTO `classrooms` (`id`, `room_number`, `building`, `capacity`, `t
 (3, 'LAB-201', 'Science & Computing Block', 45, 'LABORATORY'),
 (4, 'CS-LAB', 'Technology Tower', 60, 'COMPUTER_LAB');
 
--- 13. System Settings
+-- 13. Timetable (Populates Today's Schedule and Class Sessions Dropdown)
+INSERT IGNORE INTO `timetable` (`id`, `subject_id`, `section_id`, `faculty_id`, `classroom_id`, `day_of_week`, `start_time`, `end_time`) VALUES
+(1, 1, 1, 1, 1, 'MONDAY', '09:00:00', '10:00:00'),
+(2, 4, 1, 1, 3, 'MONDAY', '11:15:00', '12:15:00'),
+(3, 1, 1, 1, 1, 'TUESDAY', '09:00:00', '10:00:00'),
+(4, 3, 1, 2, 1, 'TUESDAY', '10:00:00', '11:00:00'),
+(5, 4, 1, 1, 3, 'WEDNESDAY', '09:00:00', '10:00:00'),
+(6, 1, 1, 1, 1, 'THURSDAY', '09:00:00', '10:00:00'),
+(7, 4, 1, 1, 3, 'FRIDAY', '09:00:00', '10:00:00');
+
+-- 14. System Settings (Matches backend controller keys)
 INSERT IGNORE INTO `attendance_settings` (`id`, `setting_key`, `setting_value`, `description`, `updated_by`) VALUES
-(1, 'MIN_ATTENDANCE_PERCENT', '75', 'Minimum percentage of attendance required for examination eligibility', 1),
-(2, 'QR_CODE_VALIDITY_SECONDS', '30', 'Validity duration in seconds for dynamic rotating QR codes', 1),
-(3, 'ALLOW_STUDENT_LEAVE_APPLICATION', 'true', 'Whether students can submit online leave applications', 1),
-(4, 'AUTO_FINALIZE_HOURS', '24', 'Hours after which unfinalized attendance is automatically closed', 1);
+(1, 'minimum_attendance_percentage', '75', 'Threshold percentage required for examination eligibility', 1),
+(2, 'excused_counts_as_attended', '0', 'Whether EXCUSED status counts towards attended classes (1=Yes, 0=No)', 1),
+(3, 'late_counts_as_attended', '1', 'Whether LATE status counts towards attended classes (1=Yes, 0=No)', 1),
+(4, 'qr_token_validity_seconds', '45', 'Lifetime of each dynamic QR attendance token in seconds', 1);
+
+-- 15. Initial Audit Log
+INSERT IGNORE INTO `audit_logs` (`id`, `user_id`, `action`, `entity`, `entity_id`, `reason`, `ip_address`) VALUES
+(1, 1, 'SYSTEM_INIT', 'system', 1, 'Master dropdown and foundational data seeded', '127.0.0.1');
 
 -- Re-enable foreign key checks
 SET FOREIGN_KEY_CHECKS = 1;
