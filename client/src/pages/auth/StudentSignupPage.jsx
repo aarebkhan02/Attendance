@@ -26,7 +26,7 @@ export const StudentSignupPage = () => {
     firstName: '',
     lastName: '',
     phone: '',
-    gender: 'MALE',
+    gender: '',
     dateOfBirth: '',
     departmentId: '',
     courseId: '',
@@ -44,24 +44,6 @@ export const StudentSignupPage = () => {
         const res = await api.get('/api/auth/student-options');
         if (res.data?.success && res.data.data) {
           setOptions(res.data.data);
-          const depts = res.data.data.departments || [];
-          if (depts.length > 0) {
-            const firstDept = depts[0].id;
-            const relatedCourses = (res.data.data.courses || []).filter(c => c.department_id === firstDept);
-            const firstCourse = relatedCourses[0]?.id || '';
-            const relatedSemesters = (res.data.data.semesters || []).filter(s => s.course_id === firstCourse);
-            const firstSem = relatedSemesters[0]?.id || '';
-            const relatedSections = (res.data.data.sections || []).filter(sec => sec.semester_id === firstSem);
-            const firstSec = relatedSections[0]?.id || '';
-
-            setFormData(prev => ({
-              ...prev,
-              departmentId: firstDept,
-              courseId: firstCourse,
-              semesterId: firstSem,
-              sectionId: firstSec
-            }));
-          }
         }
       } catch (err) {
         console.error('Failed to load academic options:', err);
@@ -74,47 +56,29 @@ export const StudentSignupPage = () => {
   }, []);
 
   const handleDepartmentChange = (deptId) => {
-    const dId = Number(deptId);
-    const relatedCourses = options.courses.filter(c => c.department_id === dId);
-    const firstCourse = relatedCourses[0]?.id || '';
-    const relatedSemesters = options.semesters.filter(s => s.course_id === firstCourse);
-    const firstSem = relatedSemesters[0]?.id || '';
-    const relatedSections = options.sections.filter(sec => sec.semester_id === firstSem);
-    const firstSec = relatedSections[0]?.id || '';
-
     setFormData(prev => ({
       ...prev,
       departmentId: deptId,
-      courseId: firstCourse,
-      semesterId: firstSem,
-      sectionId: firstSec
+      courseId: '',
+      semesterId: '',
+      sectionId: ''
     }));
   };
 
   const handleCourseChange = (courseId) => {
-    const cId = Number(courseId);
-    const relatedSemesters = options.semesters.filter(s => s.course_id === cId);
-    const firstSem = relatedSemesters[0]?.id || '';
-    const relatedSections = options.sections.filter(sec => sec.semester_id === firstSem);
-    const firstSec = relatedSections[0]?.id || '';
-
     setFormData(prev => ({
       ...prev,
       courseId,
-      semesterId: firstSem,
-      sectionId: firstSec
+      semesterId: '',
+      sectionId: ''
     }));
   };
 
   const handleSemesterChange = (semesterId) => {
-    const sId = Number(semesterId);
-    const relatedSections = options.sections.filter(sec => sec.semester_id === sId);
-    const firstSec = relatedSections[0]?.id || '';
-
     setFormData(prev => ({
       ...prev,
       semesterId,
-      sectionId: firstSec
+      sectionId: ''
     }));
   };
 
@@ -132,6 +96,7 @@ export const StudentSignupPage = () => {
       !formData.lastName.trim() ||
       !formData.rollNumber.trim() ||
       !formData.admissionNumber.trim() ||
+      !formData.gender ||
       !formData.phone.trim() ||
       !formData.email.trim()
     ) {
@@ -295,6 +260,7 @@ export const StudentSignupPage = () => {
                       onChange={handleChange}
                       className="ui-select"
                     >
+                      <option value="">-- Select Gender --</option>
                       <option value="MALE">Male</option>
                       <option value="FEMALE">Female</option>
                       <option value="OTHER">Other</option>
@@ -350,7 +316,7 @@ export const StudentSignupPage = () => {
                       required
                       value={formData.courseId}
                       onChange={(e) => handleCourseChange(e.target.value)}
-                      disabled={filteredCourses.length === 0}
+                      disabled={!formData.departmentId || filteredCourses.length === 0}
                       className="ui-select"
                     >
                       <option value="">-- Select Course --</option>
@@ -370,7 +336,7 @@ export const StudentSignupPage = () => {
                       required
                       value={formData.semesterId}
                       onChange={(e) => handleSemesterChange(e.target.value)}
-                      disabled={filteredSemesters.length === 0}
+                      disabled={!formData.courseId || filteredSemesters.length === 0}
                       className="ui-select"
                     >
                       <option value="">-- Select Semester --</option>
@@ -390,7 +356,7 @@ export const StudentSignupPage = () => {
                       required
                       value={formData.sectionId}
                       onChange={handleChange}
-                      disabled={filteredSections.length === 0}
+                      disabled={!formData.semesterId || filteredSections.length === 0}
                       className="ui-select"
                     >
                       <option value="">-- Select Section --</option>
