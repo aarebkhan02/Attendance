@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import api from '../../api/client';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { AlertBanner, ErrorState, EmptyState } from '../../components/common/Feedback';
-import { Search, Plus, Upload, Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Plus, Upload, Users, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 
 export const StudentsManagement = () => {
   const [students, setStudents] = useState([]);
@@ -27,6 +28,8 @@ export const StudentsManagement = () => {
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState('');
   const [message, setMessage] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [formData, setFormData] = useState({
     email: '',
@@ -128,6 +131,24 @@ export const StudentsManagement = () => {
       setModalError(err.response?.data?.message || err.message || 'Invalid JSON format or import failed.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const confirmDeleteStudent = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeleting(true);
+      await api.delete(`/api/students/${deleteTarget.id}`);
+      const deletedName = `${deleteTarget.first_name} ${deleteTarget.last_name}`.trim();
+      setDeleteTarget(null);
+      setMessage(`Student "${deletedName}" removed from active directory.`);
+      const nextPage = students.length === 1 && pagination.page > 1 ? pagination.page - 1 : pagination.page;
+      fetchStudents(nextPage);
+    } catch (err) {
+      setDeleteTarget(null);
+      setError(err.response?.data?.message || 'Error deleting student.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -284,9 +305,20 @@ export const StudentsManagement = () => {
                       <span>• {st.section_name}</span>
                     </div>
 
-                    <p className="text-[11px] text-slate-400 font-mono">
-                      Admission: {st.admission_number}
-                    </p>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <p className="text-[11px] text-slate-400 font-mono">
+                        Admission: {st.admission_number}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(st)}
+                        aria-label={`Delete ${st.first_name} ${st.last_name}`}
+                        className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -303,6 +335,7 @@ export const StudentsManagement = () => {
                       <th className="py-3.5 px-4">Course & Sem</th>
                       <th className="py-3.5 px-4">Section</th>
                       <th className="py-3.5 px-4">Admission No</th>
+                      <th className="py-3.5 px-4 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700 text-xs">
@@ -321,6 +354,18 @@ export const StudentsManagement = () => {
                         <td className="py-3.5 px-4">{st.course_code} - Sem {st.semester_number}</td>
                         <td className="py-3.5 px-4 font-medium text-slate-700">{st.section_name}</td>
                         <td className="py-3.5 px-4 font-mono text-slate-400">{st.admission_number}</td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(st)}
+                            aria-label={`Delete ${st.first_name} ${st.last_name}`}
+                            title="Delete student"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -532,6 +577,21 @@ export const StudentsManagement = () => {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDeleteStudent}
+        title="Delete Student"
+        message={
+          deleteTarget
+            ? `Are you sure you want to remove ${deleteTarget.first_name} ${deleteTarget.last_name} (${deleteTarget.roll_number})? They will be deactivated and will no longer appear in active student lists or be able to sign in.`
+            : ''
+        }
+        confirmLabel="Delete Student"
+        variant="danger"
+        loading={deleting}
+      />
     </div>
   );
 };
