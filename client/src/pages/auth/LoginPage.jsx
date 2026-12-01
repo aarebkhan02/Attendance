@@ -8,11 +8,24 @@ export const LoginPage = ({ defaultRole }) => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const isStudentDefault = defaultRole === 'student';
-  const [email, setEmail] = useState(isStudentDefault ? 'student@college.edu' : 'admin@college.edu');
-  const [password, setPassword] = useState(isStudentDefault ? 'Student@123' : 'Admin@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const fillRole = (role) => {
+    setError('');
+    if (role === 'admin') {
+      setEmail('admin@college.edu');
+      setPassword('Admin@123');
+    } else if (role === 'faculty') {
+      setEmail('faculty@college.edu');
+      setPassword('Faculty@123');
+    } else if (role === 'student') {
+      setEmail('student@college.edu');
+      setPassword('Student@123');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -108,7 +121,6 @@ export const LoginPage = ({ defaultRole }) => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@college.edu"
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               />
             </div>
@@ -121,7 +133,6 @@ export const LoginPage = ({ defaultRole }) => {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
               />
             </div>
 
