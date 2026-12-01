@@ -104,7 +104,9 @@ export const ReportsPage = () => {
         >
           <option value="">All Sections</option>
           {sections.map((s) => (
-            <option key={s.id} value={s.id}>{s.name}</option>
+            <option key={s.id} value={s.id}>
+              {s.course_code ? `${s.course_code} · Sem ${s.semester_number} - ${s.name}` : s.name}
+            </option>
           ))}
         </select>
       </div>

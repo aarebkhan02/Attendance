@@ -131,7 +131,9 @@ export const TimetableManagement = () => {
               className="ui-select w-full sm:w-auto min-w-[180px] text-xs sm:text-sm font-semibold"
             >
               {sections.map((s) => (
-                <option key={s.id} value={s.id}>{s.name} (Sem {s.semester_number})</option>
+                <option key={s.id} value={s.id}>
+                  {s.course_code ? `${s.course_code} · ` : ''}Sem {s.semester_number} - {s.name}
+                </option>
               ))}
             </select>
 

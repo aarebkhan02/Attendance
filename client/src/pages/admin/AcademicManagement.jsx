@@ -606,7 +606,9 @@ export const AcademicManagement = () => {
                 >
                   <option value="">Select Semester</option>
                   {semesters.map((s) => (
-                    <option key={s.id} value={s.id}>Sem {s.semester_number} ({s.course_code})</option>
+                    <option key={s.id} value={s.id}>
+                      Sem {s.semester_number} ({s.course_code}{s.academic_year ? ` · ${s.academic_year}` : ''})
+                    </option>
                   ))}
                 </select>
               </div>

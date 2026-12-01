@@ -48,6 +48,61 @@ export const StudentsManagement = () => {
 
   const [importJson, setImportJson] = useState('');
 
+  // Derived cascading dropdown options for Filter Bar
+  const filterCourses = selectedDept
+    ? courses.filter((c) => Number(c.department_id) === Number(selectedDept))
+    : courses;
+  const filterCourseIds = new Set(filterCourses.map((c) => Number(c.id)));
+  const filterSemesters = semesters.filter((s) => {
+    if (selectedCourse) return Number(s.course_id) === Number(selectedCourse);
+    if (selectedDept) return filterCourseIds.has(Number(s.course_id));
+    return true;
+  });
+  const filterSemesterIds = new Set(filterSemesters.map((s) => Number(s.id)));
+  const filterSections = sections.filter((sec) => {
+    if (selectedSem) return Number(sec.semester_id) === Number(selectedSem);
+    if (selectedCourse || selectedDept) return filterSemesterIds.has(Number(sec.semester_id));
+    return true;
+  });
+
+  // Derived cascading dropdown options for Add Student Modal
+  const modalCourses = formData.departmentId
+    ? courses.filter((c) => Number(c.department_id) === Number(formData.departmentId))
+    : [];
+  const modalSemesters = formData.courseId
+    ? semesters.filter((s) => Number(s.course_id) === Number(formData.courseId))
+    : [];
+  const modalSections = formData.semesterId
+    ? sections.filter((sec) => Number(sec.semester_id) === Number(formData.semesterId))
+    : [];
+
+  const handleModalDepartmentChange = (departmentId) => {
+    setFormData((prev) => ({
+      ...prev,
+      departmentId,
+      courseId: '',
+      semesterId: '',
+      sectionId: ''
+    }));
+  };
+
+  const handleModalCourseChange = (courseId) => {
+    setFormData((prev) => ({
+      ...prev,
+      courseId,
+      semesterId: '',
+      sectionId: ''
+    }));
+  };
+
+  const handleModalSemesterChange = (semesterId) => {
+    setFormData((prev) => ({
+      ...prev,
+      semesterId,
+      sectionId: ''
+    }));
+  };
+
   const fetchDropdowns = async () => {
     try {
       const [deptRes, courseRes, semRes, secRes] = await Promise.all([
@@ -182,6 +237,19 @@ export const StudentsManagement = () => {
               type="button"
               onClick={() => {
                 setModalError('');
+                const firstDeptId = departments[0]?.id ? String(departments[0].id) : '';
+                const firstCourse = firstDeptId
+                  ? courses.find((c) => Number(c.department_id) === Number(firstDeptId))
+                  : null;
+                const firstCourseId = firstCourse?.id ? String(firstCourse.id) : '';
+                const firstSem = firstCourseId
+                  ? semesters.find((s) => Number(s.course_id) === Number(firstCourseId))
+                  : null;
+                const firstSemId = firstSem?.id ? String(firstSem.id) : '';
+                const firstSec = firstSemId
+                  ? sections.find((sec) => Number(sec.semester_id) === Number(firstSemId))
+                  : null;
+                const firstSecId = firstSec?.id ? String(firstSec.id) : '';
                 setFormData({
                   email: '',
                   admissionNumber: `ADM${Date.now().toString().slice(-4)}`,
@@ -190,10 +258,10 @@ export const StudentsManagement = () => {
                   lastName: '',
                   gender: 'MALE',
                   phone: '',
-                  departmentId: departments[0]?.id || '',
-                  courseId: courses[0]?.id || '',
-                  semesterId: semesters[0]?.id || '',
-                  sectionId: sections[0]?.id || ''
+                  departmentId: firstDeptId,
+                  courseId: firstCourseId,
+                  semesterId: firstSemId,
+                  sectionId: firstSecId
                 });
                 setShowAddModal(true);
               }}
@@ -226,7 +294,12 @@ export const StudentsManagement = () => {
         <select
           aria-label="Filter by department"
           value={selectedDept}
-          onChange={(e) => setSelectedDept(e.target.value)}
+          onChange={(e) => {
+            setSelectedDept(e.target.value);
+            setSelectedCourse('');
+            setSelectedSem('');
+            setSelectedSec('');
+          }}
           className="ui-select text-xs sm:text-sm"
         >
           <option value="">All Departments</option>
@@ -238,11 +311,15 @@ export const StudentsManagement = () => {
         <select
           aria-label="Filter by course"
           value={selectedCourse}
-          onChange={(e) => setSelectedCourse(e.target.value)}
+          onChange={(e) => {
+            setSelectedCourse(e.target.value);
+            setSelectedSem('');
+            setSelectedSec('');
+          }}
           className="ui-select text-xs sm:text-sm"
         >
           <option value="">All Courses</option>
-          {courses.map((c) => (
+          {filterCourses.map((c) => (
             <option key={c.id} value={c.id}>{c.code}</option>
           ))}
         </select>
@@ -250,12 +327,19 @@ export const StudentsManagement = () => {
         <select
           aria-label="Filter by semester"
           value={selectedSem}
-          onChange={(e) => setSelectedSem(e.target.value)}
+          onChange={(e) => {
+            setSelectedSem(e.target.value);
+            setSelectedSec('');
+          }}
           className="ui-select text-xs sm:text-sm"
         >
           <option value="">All Semesters</option>
-          {semesters.map((s) => (
-            <option key={s.id} value={s.id}>Semester {s.semester_number}</option>
+          {filterSemesters.map((s) => (
+            <option key={s.id} value={s.id}>
+              {!selectedCourse && s.course_code ? `${s.course_code} · ` : ''}
+              Semester {s.semester_number}
+              {s.academic_year ? ` (${s.academic_year})` : ''}
+            </option>
           ))}
         </select>
 
@@ -266,8 +350,12 @@ export const StudentsManagement = () => {
           className="ui-select text-xs sm:text-sm"
         >
           <option value="">All Sections</option>
-          {sections.map((s) => (
-            <option key={s.id} value={s.id}>{s.name}</option>
+          {filterSections.map((s) => (
+            <option key={s.id} value={s.id}>
+              {!selectedSem && s.course_code
+                ? `${s.name} (${s.course_code} · Sem ${s.semester_number})`
+                : s.name}
+            </option>
           ))}
         </select>
       </div>
@@ -487,7 +575,7 @@ export const StudentsManagement = () => {
               <select
                 required
                 value={formData.departmentId}
-                onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
+                onChange={(e) => handleModalDepartmentChange(e.target.value)}
                 className="ui-select"
               >
                 <option value="">Select Department</option>
@@ -502,11 +590,18 @@ export const StudentsManagement = () => {
               <select
                 required
                 value={formData.courseId}
-                onChange={(e) => setFormData({ ...formData, courseId: e.target.value })}
+                onChange={(e) => handleModalCourseChange(e.target.value)}
+                disabled={!formData.departmentId || modalCourses.length === 0}
                 className="ui-select"
               >
-                <option value="">Select Course</option>
-                {courses.map((c) => (
+                <option value="">
+                  {!formData.departmentId
+                    ? 'Select Department First'
+                    : modalCourses.length === 0
+                    ? 'No courses available'
+                    : 'Select Course'}
+                </option>
+                {modalCourses.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
@@ -519,12 +614,23 @@ export const StudentsManagement = () => {
               <select
                 required
                 value={formData.semesterId}
-                onChange={(e) => setFormData({ ...formData, semesterId: e.target.value })}
+                onChange={(e) => handleModalSemesterChange(e.target.value)}
+                disabled={!formData.courseId || modalSemesters.length === 0}
                 className="ui-select"
               >
-                <option value="">Select Semester</option>
-                {semesters.map((s) => (
-                  <option key={s.id} value={s.id}>Semester {s.semester_number}</option>
+                <option value="">
+                  {!formData.courseId
+                    ? 'Select Course First'
+                    : modalSemesters.length === 0
+                    ? 'No semesters available'
+                    : 'Select Semester'}
+                </option>
+                {modalSemesters.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    Semester {s.semester_number}
+                    {s.term ? ` (${s.term})` : ''}
+                    {s.academic_year ? ` - ${s.academic_year}` : ''}
+                  </option>
                 ))}
               </select>
             </div>
@@ -535,10 +641,17 @@ export const StudentsManagement = () => {
                 required
                 value={formData.sectionId}
                 onChange={(e) => setFormData({ ...formData, sectionId: e.target.value })}
+                disabled={!formData.semesterId || modalSections.length === 0}
                 className="ui-select"
               >
-                <option value="">Select Section</option>
-                {sections.map((s) => (
+                <option value="">
+                  {!formData.semesterId
+                    ? 'Select Semester First'
+                    : modalSections.length === 0
+                    ? 'No sections available'
+                    : 'Select Section'}
+                </option>
+                {modalSections.map((s) => (
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
               </select>
