@@ -261,28 +261,152 @@ const updateStudent = async (req, res, next) => {
   }
 };
 
-const deleteStudent = async (req, res, next) => {
+const deleteStudent = async (req, res) => {
   try {
-    const { id } = req.params;
-    const [student] = await query('SELECT user_id FROM students WHERE id = ?', [id]);
-    if (!student) {
-      return res.status(404).json({ success: false, message: 'Student not found' });
+    const rawId = String(req.params.id ?? '').trim();
+    if (!/^\d+$/.test(rawId)) {
+      return res.status(400).json({ success: false, message: 'Invalid student ID' });
+    }
+    const studentId = Number(rawId);
+    if (!Number.isSafeInteger(studentId) || studentId < 1) {
+      return res.status(400).json({ success: false, message: 'Invalid student ID' });
     }
 
-    // Soft delete: deactivate user
-    await query('UPDATE users SET is_active = 0 WHERE id = ?', [student.user_id]);
+    const result = await withTransaction(async (conn) => {
+      const [studentRows] = await conn.execute(
+        `SELECT s.id, s.user_id, s.first_name, s.last_name, s.roll_number, s.admission_number,
+                u.role AS user_role
+         FROM students s
+         LEFT JOIN users u ON s.user_id = u.id
+         WHERE s.id = ?
+         FOR UPDATE`,
+        [studentId]
+      );
+
+      const student = studentRows[0];
+      if (!student) {
+        const notFoundErr = new Error('Student not found');
+        notFoundErr.statusCode = 404;
+        throw notFoundErr;
+      }
+
+      // Delete dependent student records in dependency-safe order before removing the student row
+      const [attendanceRes] = await conn.execute(
+        'DELETE FROM attendance_records WHERE student_id = ?',
+        [studentId]
+      );
+      const [enrollmentsRes] = await conn.execute(
+        'DELETE FROM enrollments WHERE student_id = ?',
+        [studentId]
+      );
+      const [leaveRes] = await conn.execute(
+        'DELETE FROM leave_requests WHERE student_id = ?',
+        [studentId]
+      );
+      await conn.execute('DELETE FROM students WHERE id = ?', [studentId]);
+
+      // Delete the linked login account only if it is exclusively a student account with no other references
+      let userDeleted = false;
+      let notificationsDeleted = 0;
+
+      if (student.user_id && student.user_role === 'student') {
+        const [[otherStudents]] = await conn.execute(
+          'SELECT COUNT(*) AS cnt FROM students WHERE user_id = ?',
+          [student.user_id]
+        );
+        const [[facultyRefs]] = await conn.execute(
+          'SELECT COUNT(*) AS cnt FROM faculty WHERE user_id = ?',
+          [student.user_id]
+        );
+        const [[updatedAttendanceRefs]] = await conn.execute(
+          'SELECT COUNT(*) AS cnt FROM attendance_records WHERE updated_by = ?',
+          [student.user_id]
+        );
+        const [[reviewedLeaveRefs]] = await conn.execute(
+          'SELECT COUNT(*) AS cnt FROM leave_requests WHERE reviewed_by = ?',
+          [student.user_id]
+        );
+        const [[settingsRefs]] = await conn.execute(
+          'SELECT COUNT(*) AS cnt FROM attendance_settings WHERE updated_by = ?',
+          [student.user_id]
+        );
+
+        const hasOtherReferences =
+          Number(otherStudents?.cnt || 0) > 0 ||
+          Number(facultyRefs?.cnt || 0) > 0 ||
+          Number(updatedAttendanceRefs?.cnt || 0) > 0 ||
+          Number(reviewedLeaveRefs?.cnt || 0) > 0 ||
+          Number(settingsRefs?.cnt || 0) > 0;
+
+        if (!hasOtherReferences) {
+          const [notifRes] = await conn.execute(
+            'DELETE FROM notifications WHERE user_id = ?',
+            [student.user_id]
+          );
+          notificationsDeleted = notifRes?.affectedRows || 0;
+
+          await conn.execute(
+            'UPDATE audit_logs SET user_id = NULL WHERE user_id = ?',
+            [student.user_id]
+          );
+
+          const [userRes] = await conn.execute(
+            "DELETE FROM users WHERE id = ? AND role = 'student'",
+            [student.user_id]
+          );
+          userDeleted = (userRes?.affectedRows || 0) > 0;
+        }
+      }
+
+      return {
+        student,
+        userDeleted,
+        deletedDependencies: {
+          attendance_records: attendanceRes?.affectedRows || 0,
+          enrollments: enrollmentsRes?.affectedRows || 0,
+          leave_requests: leaveRes?.affectedRows || 0,
+          notifications: notificationsDeleted
+        }
+      };
+    });
 
     await logAudit({
       userId: req.user?.id,
-      action: 'DEACTIVATE_STUDENT',
+      action: 'PERMANENT_DELETE_STUDENT',
       entity: 'students',
-      entityId: id,
+      entityId: studentId,
+      oldValues: {
+        id: result.student.id,
+        user_id: result.student.user_id,
+        roll_number: result.student.roll_number,
+        admission_number: result.student.admission_number,
+        name: `${result.student.first_name} ${result.student.last_name}`.trim()
+      },
+      newValues: {
+        userDeleted: result.userDeleted,
+        deletedDependencies: result.deletedDependencies
+      },
       ipAddress: req.ip
     });
 
-    res.json({ success: true, message: 'Student deactivated successfully' });
+    return res.json({
+      success: true,
+      message: 'Student permanently deleted successfully',
+      data: {
+        studentId,
+        userDeleted: result.userDeleted,
+        deletedDependencies: result.deletedDependencies
+      }
+    });
   } catch (err) {
-    next(err);
+    if (err?.statusCode === 400 || err?.statusCode === 404) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
+    console.error('Error permanently deleting student:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to permanently delete student. No changes were saved.'
+    });
   }
 };
 

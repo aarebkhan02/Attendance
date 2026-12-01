@@ -28,6 +28,7 @@ export const StudentsManagement = () => {
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState('');
   const [message, setMessage] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -135,18 +136,25 @@ export const StudentsManagement = () => {
   };
 
   const confirmDeleteStudent = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleting) return;
     try {
       setDeleting(true);
+      setMessage('');
+      setDeleteError('');
       await api.delete(`/api/students/${deleteTarget.id}`);
       const deletedName = `${deleteTarget.first_name} ${deleteTarget.last_name}`.trim();
+      const admissionNo = deleteTarget.admission_number;
       setDeleteTarget(null);
-      setMessage(`Student "${deletedName}" removed from active directory.`);
+      setMessage(
+        admissionNo
+          ? `Student "${deletedName}" (${admissionNo}) has been permanently deleted.`
+          : `Student "${deletedName}" has been permanently deleted.`
+      );
       const nextPage = students.length === 1 && pagination.page > 1 ? pagination.page - 1 : pagination.page;
       fetchStudents(nextPage);
     } catch (err) {
       setDeleteTarget(null);
-      setError(err.response?.data?.message || 'Error deleting student.');
+      setDeleteError(err.response?.data?.message || 'Error deleting student.');
     } finally {
       setDeleting(false);
     }
@@ -199,6 +207,7 @@ export const StudentsManagement = () => {
       />
 
       <AlertBanner type="success" message={message} onDismiss={() => setMessage('')} />
+      <AlertBanner type="error" message={deleteError} onDismiss={() => setDeleteError('')} />
 
       {/* Filter and Search Bar */}
       <div className="ui-card p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -580,15 +589,27 @@ export const StudentsManagement = () => {
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
         onConfirm={confirmDeleteStudent}
-        title="Delete Student"
+        title="Permanently Delete Student"
         message={
-          deleteTarget
-            ? `Are you sure you want to remove ${deleteTarget.first_name} ${deleteTarget.last_name} (${deleteTarget.roll_number})? They will be deactivated and will no longer appear in active student lists or be able to sign in.`
-            : ''
+          deleteTarget ? (
+            <span className="block space-y-2">
+              <span className="block font-semibold text-slate-900">
+                {deleteTarget.first_name} {deleteTarget.last_name}
+              </span>
+              <span className="block text-xs font-mono text-slate-600">
+                Admission No: {deleteTarget.admission_number || 'N/A'}
+              </span>
+              <span className="block text-sm font-medium text-rose-700">
+                This action permanently deletes this student and cannot be undone.
+              </span>
+            </span>
+          ) : ''
         }
-        confirmLabel="Delete Student"
+        confirmLabel="Permanently Delete"
         variant="danger"
         loading={deleting}
       />
