@@ -13,8 +13,9 @@ export const NotificationProvider = ({ children }) => {
 
   const abortControllerRef = useRef(null);
   const inFlightRef = useRef(false);
+  const hasFetchedRef = useRef(false);
 
-  // Clear state and cancel any in-flight request when user logs out
+  // Clear state and cancel any in-flight request on logout or provider unmount
   useEffect(() => {
     if (!user) {
       if (abortControllerRef.current) {
@@ -22,17 +23,24 @@ export const NotificationProvider = ({ children }) => {
         abortControllerRef.current = null;
       }
       inFlightRef.current = false;
+      hasFetchedRef.current = false;
       setNotifications([]);
       setUnreadCount(0);
       setHasFetched(false);
       setLoading(false);
     }
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+    };
   }, [user]);
 
   const fetchNotifications = useCallback(async ({ force = false } = {}) => {
     if (!user) return;
     if (inFlightRef.current) return;
-    if (!force && hasFetched) return;
+    if (!force && hasFetchedRef.current) return;
 
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -48,6 +56,7 @@ export const NotificationProvider = ({ children }) => {
       if (res.data?.success) {
         setNotifications(res.data.data || []);
         setUnreadCount(res.data.unreadCount || 0);
+        hasFetchedRef.current = true;
         setHasFetched(true);
       }
     } catch (err) {
@@ -60,7 +69,7 @@ export const NotificationProvider = ({ children }) => {
         setLoading(false);
       }
     }
-  }, [user, hasFetched]);
+  }, [user]);
 
   const markAllRead = useCallback(async () => {
     try {
