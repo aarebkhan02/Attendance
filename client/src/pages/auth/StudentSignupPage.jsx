@@ -127,6 +127,18 @@ export const StudentSignupPage = () => {
     e.preventDefault();
     setError('');
 
+    if (
+      !formData.firstName.trim() ||
+      !formData.lastName.trim() ||
+      !formData.rollNumber.trim() ||
+      !formData.admissionNumber.trim() ||
+      !formData.phone.trim() ||
+      !formData.email.trim()
+    ) {
+      setError('Please fill in all required personal, contact, and credential fields.');
+      return;
+    }
+
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match. Please re-enter.');
       return;
@@ -274,10 +286,11 @@ export const StudentSignupPage = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="signup-gender" className="ui-label">Gender</label>
+                    <label htmlFor="signup-gender" className="ui-label">Gender *</label>
                     <select
                       id="signup-gender"
                       name="gender"
+                      required
                       value={formData.gender}
                       onChange={handleChange}
                       className="ui-select"
@@ -289,11 +302,12 @@ export const StudentSignupPage = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="signup-phone" className="ui-label">Phone Number</label>
+                    <label htmlFor="signup-phone" className="ui-label">Phone Number *</label>
                     <input
                       id="signup-phone"
                       type="tel"
                       name="phone"
+                      required
                       value={formData.phone}
                       onChange={handleChange}
                       placeholder="+1-555-0199"

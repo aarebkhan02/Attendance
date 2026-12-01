@@ -128,12 +128,12 @@ export const LoginPage = ({ defaultRole }) => {
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="login-email" className="ui-label uppercase tracking-wider text-slate-600">
-                Email Address
+                Email Address *
               </label>
               <input
                 id="login-email"
                 type="email"
-                required={!selectedRole}
+                required
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -145,11 +145,11 @@ export const LoginPage = ({ defaultRole }) => {
 
             <div>
               <label htmlFor="login-password" className="ui-label uppercase tracking-wider text-slate-600">
-                Password
+                Password *
               </label>
               <PasswordInput
                 id="login-password"
-                required={!selectedRole}
+                required
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -160,6 +160,7 @@ export const LoginPage = ({ defaultRole }) => {
 
             <button
               type="submit"
+              formNoValidate={Boolean(selectedRole)}
               disabled={loading}
               className="ui-btn-primary w-full min-h-[44px] mt-2"
             >
