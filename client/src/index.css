@@ -17,6 +17,12 @@
     outline: 2px solid #2563eb;
     outline-offset: 2px;
   }
+
+  /* Hide browser-native password reveal/clear controls (Edge) to avoid duplicate eye buttons */
+  input[type='password']::-ms-reveal,
+  input[type='password']::-ms-clear {
+    display: none;
+  }
 }
 
 @layer components {
