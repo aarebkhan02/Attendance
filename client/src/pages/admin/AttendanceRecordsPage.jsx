@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import { Badge } from '../../components/common/Badge';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
-import { AddAttendanceModal } from '../../components/attendance/AddAttendanceModal';
 import { AlertBanner, ErrorState, EmptyState } from '../../components/common/Feedback';
 import { Edit, ClipboardCheck, Plus } from 'lucide-react';
 
@@ -17,8 +17,7 @@ export const AttendanceRecordsPage = () => {
   const [selectedSubject, setSelectedSubject] = useState('');
   const [selectedSection, setSelectedSection] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [attendanceDate, setAttendanceDate] = useState('');
 
   const [editRecord, setEditRecord] = useState(null);
   const [editStatus, setEditStatus] = useState('PRESENT');
@@ -27,7 +26,6 @@ export const AttendanceRecordsPage = () => {
   const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
-  const [showAddModal, setShowAddModal] = useState(false);
 
   const fetchFilters = async () => {
     try {
@@ -50,8 +48,10 @@ export const AttendanceRecordsPage = () => {
       if (selectedSubject) params.append('subjectId', selectedSubject);
       if (selectedSection) params.append('sectionId', selectedSection);
       if (selectedStatus) params.append('status', selectedStatus);
-      if (startDate) params.append('startDate', startDate);
-      if (endDate) params.append('endDate', endDate);
+      if (attendanceDate) {
+        params.append('startDate', attendanceDate);
+        params.append('endDate', attendanceDate);
+      }
 
       const res = await api.get(`/api/reports/attendance?${params.toString()}`);
       setRecords(res.data?.data || []);
@@ -68,7 +68,7 @@ export const AttendanceRecordsPage = () => {
 
   useEffect(() => {
     fetchRecords();
-  }, [selectedSubject, selectedSection, selectedStatus, startDate, endDate]);
+  }, [selectedSubject, selectedSection, selectedStatus, attendanceDate]);
 
   const handleUpdateRecord = async (e) => {
     e.preventDefault();
@@ -109,21 +109,17 @@ export const AttendanceRecordsPage = () => {
         title="Attendance Records"
         subtitle="Audit and inspect individual student attendance marks with change tracking."
         actions={
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="ui-btn-primary w-full sm:w-auto"
-          >
+          <Link to="/admin/attendance/add" className="ui-btn-primary w-full sm:w-auto">
             <Plus className="w-4 h-4" />
             <span>Add Attendance</span>
-          </button>
+          </Link>
         }
       />
 
       <AlertBanner type="success" message={message} onDismiss={() => setMessage('')} />
 
       {/* Filter Row */}
-      <div className="ui-card p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="ui-card p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
           <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Subject</label>
           <select
@@ -168,21 +164,11 @@ export const AttendanceRecordsPage = () => {
         </div>
 
         <div>
-          <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Start Date</label>
+          <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Attendance Date</label>
           <input
             type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="ui-input text-xs sm:text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">End Date</label>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
+            value={attendanceDate}
+            onChange={(e) => setAttendanceDate(e.target.value)}
             className="ui-input text-xs sm:text-sm"
           />
         </div>
@@ -354,16 +340,6 @@ export const AttendanceRecordsPage = () => {
           </form>
         )}
       </Modal>
-
-      <AddAttendanceModal
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        onSuccess={(successMsg) => {
-          setShowAddModal(false);
-          setMessage(successMsg);
-          fetchRecords();
-        }}
-      />
     </div>
   );
 };

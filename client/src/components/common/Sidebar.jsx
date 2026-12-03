@@ -7,6 +7,7 @@ import {
   GraduationCap,
   Calendar,
   ClipboardCheck,
+  CheckSquare,
   QrCode,
   FileText,
   Settings,
@@ -44,6 +45,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
     { to: '/admin/faculty', label: 'Faculty', icon: GraduationCap },
     { to: '/admin/academic', label: 'Academic Setup', icon: Building },
     { to: '/admin/timetable', label: 'Timetable', icon: Calendar },
+    { to: '/admin/attendance/add', label: 'Add Attendance', icon: CheckSquare },
     { to: '/admin/attendance', label: 'Attendance Records', icon: ClipboardCheck },
     { to: '/admin/leaves', label: 'Leave Requests', icon: Send },
     { to: '/admin/reports', label: 'Reports & Export', icon: FileText },
@@ -52,7 +54,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
   const facultyLinks = [
     { to: '/faculty', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/faculty/attendance/mark', label: 'Manual Attendance', icon: ClipboardCheck },
+    { to: '/faculty/attendance/mark', label: 'Add Attendance', icon: CheckSquare },
     { to: '/faculty/attendance/qr', label: 'QR Attendance', icon: QrCode },
     { to: '/faculty/sessions', label: 'Session History', icon: Clock },
     { to: '/faculty/timetable', label: 'My Timetable', icon: Calendar },

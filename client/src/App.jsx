@@ -15,6 +15,7 @@ import { FacultyManagement } from './pages/admin/FacultyManagement';
 import { AcademicManagement } from './pages/admin/AcademicManagement';
 import { TimetableManagement } from './pages/admin/TimetableManagement';
 import { AttendanceRecordsPage } from './pages/admin/AttendanceRecordsPage';
+import { AddAttendancePage } from './pages/common/AddAttendancePage';
 import { LeavesManagement } from './pages/admin/LeavesManagement';
 import { ReportsPage } from './pages/admin/ReportsPage';
 import { SettingsPage } from './pages/admin/SettingsPage';
@@ -74,6 +75,7 @@ export const App = () => {
             <Route path="/admin/academic" element={<AcademicManagement />} />
             <Route path="/admin/timetable" element={<TimetableManagement />} />
             <Route path="/admin/attendance" element={<AttendanceRecordsPage />} />
+            <Route path="/admin/attendance/add" element={<AddAttendancePage />} />
             <Route path="/admin/leaves" element={<LeavesManagement />} />
             <Route path="/admin/reports" element={<ReportsPage />} />
             <Route path="/admin/settings" element={<SettingsPage />} />
