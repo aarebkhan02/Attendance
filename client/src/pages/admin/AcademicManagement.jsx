@@ -3,6 +3,7 @@ import api from '../../api/client';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { AlertBanner, ErrorState, EmptyState } from '../../components/common/Feedback';
+import { normalizeSections } from '../../utils/sectionUtils';
 import { Building, BookOpen, Layers, Bookmark, DoorOpen, Plus } from 'lucide-react';
 
 export const AcademicManagement = () => {
@@ -43,7 +44,7 @@ export const AcademicManagement = () => {
       setCourses(courseRes.data?.data || []);
       setAcademicYears(yrRes.data?.data || []);
       setSemesters(semRes.data?.data || []);
-      setSections(secRes.data?.data || []);
+      setSections(normalizeSections(secRes.data?.data || []));
       setSubjects(subRes.data?.data || []);
       setClassrooms(roomRes.data?.data || []);
     } catch (err) {

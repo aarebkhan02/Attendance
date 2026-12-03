@@ -3,6 +3,7 @@ const { query, withTransaction } = require('../config/db');
 const { comparePassword, hashPassword } = require('../utils/hash');
 const { signToken, getCookieOptions } = require('../utils/jwt');
 const { logAudit } = require('../utils/audit');
+const { dedupeAndNormalizeSections } = require('../utils/sectionUtils');
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -201,7 +202,12 @@ const getRegistrationOptions = async (req, res, next) => {
       WHERE sem.is_active = 1
       ORDER BY sem.course_id, sem.semester_number ASC
     `);
-    const sections = await query('SELECT id, semester_id, name, capacity FROM sections ORDER BY name ASC');
+    const sections = await query(`
+      SELECT s.id, s.semester_id, s.name, s.capacity,
+             (SELECT COUNT(*) FROM students st WHERE st.current_section_id = s.id) AS student_count
+      FROM sections s
+      ORDER BY s.name ASC
+    `);
 
     res.json({
       success: true,
@@ -209,7 +215,7 @@ const getRegistrationOptions = async (req, res, next) => {
         departments,
         courses,
         semesters,
-        sections
+        sections: dedupeAndNormalizeSections(sections)
       }
     });
   } catch (err) {

@@ -1,5 +1,6 @@
 const { query } = require('../config/db');
 const { logAudit } = require('../utils/audit');
+const { formatSectionName, dedupeAndNormalizeSections } = require('../utils/sectionUtils');
 
 // Departments
 const getDepartments = async (req, res, next) => {
@@ -134,7 +135,8 @@ const getSections = async (req, res, next) => {
   try {
     const { semesterId } = req.query;
     let sql = `
-      SELECT s.*, sem.semester_number, c.name as course_name, c.code as course_code
+      SELECT s.*, sem.semester_number, c.name as course_name, c.code as course_code,
+             (SELECT COUNT(*) FROM students st WHERE st.current_section_id = s.id) AS student_count
       FROM sections s
       JOIN semesters sem ON s.semester_id = sem.id
       JOIN courses c ON sem.course_id = c.id
@@ -146,7 +148,7 @@ const getSections = async (req, res, next) => {
     }
     sql += ' ORDER BY s.name ASC';
     const rows = await query(sql, params);
-    res.json({ success: true, data: rows });
+    res.json({ success: true, data: dedupeAndNormalizeSections(rows) });
   } catch (err) {
     next(err);
   }
@@ -155,11 +157,24 @@ const getSections = async (req, res, next) => {
 const createSection = async (req, res, next) => {
   try {
     const { semesterId, name, capacity } = req.body;
+    const normalizedName = formatSectionName(name);
+    if (!normalizedName) {
+      return res.status(400).json({ success: false, message: 'Section name is required' });
+    }
+
+    const existing = await query('SELECT id, name FROM sections WHERE semester_id = ?', [semesterId]);
+    if (existing.some((s) => formatSectionName(s.name).toLowerCase() === normalizedName.toLowerCase())) {
+      return res.status(409).json({
+        success: false,
+        message: `Section "${normalizedName}" already exists for this semester.`
+      });
+    }
+
     const result = await query(
       'INSERT INTO sections (semester_id, name, capacity) VALUES (?, ?, ?)',
-      [semesterId, name, capacity || 60]
+      [semesterId, normalizedName, capacity || 60]
     );
-    res.status(201).json({ success: true, data: { id: result.insertId, name } });
+    res.status(201).json({ success: true, data: { id: result.insertId, name: normalizedName } });
   } catch (err) {
     next(err);
   }
@@ -250,7 +265,11 @@ const getFacultyAssignments = async (req, res, next) => {
       sql += ` WHERE ${conditions.join(' AND ')}`;
     }
     const rows = await query(sql, params);
-    res.json({ success: true, data: rows });
+    const normalizedRows = rows.map((r) => ({
+      ...r,
+      section_name: formatSectionName(r.section_name)
+    }));
+    res.json({ success: true, data: normalizedRows });
   } catch (err) {
     next(err);
   }

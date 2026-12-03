@@ -5,6 +5,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { AlertBanner, ErrorState, EmptyState } from '../../components/common/Feedback';
 import { AddAttendanceModal } from '../../components/attendance/AddAttendanceModal';
+import { normalizeSections } from '../../utils/sectionUtils';
 import { Edit, ClipboardCheck, Plus } from 'lucide-react';
 
 export const AttendanceRecordsPage = () => {
@@ -36,7 +37,7 @@ export const AttendanceRecordsPage = () => {
         api.get('/api/academic/sections')
       ]);
       setSubjects(subRes.data?.data || []);
-      setSections(secRes.data?.data || []);
+      setSections(normalizeSections(secRes.data?.data || []));
     } catch (err) {
       console.error(err);
     }

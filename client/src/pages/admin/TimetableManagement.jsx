@@ -4,6 +4,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { AlertBanner, ErrorState, PageSkeleton } from '../../components/common/Feedback';
+import { normalizeSections } from '../../utils/sectionUtils';
 import { Plus, Trash2, Clock, MapPin, User } from 'lucide-react';
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -44,7 +45,7 @@ export const TimetableManagement = () => {
         api.get('/api/faculty'),
         api.get('/api/academic/classrooms')
       ]);
-      const secs = secRes.data?.data || [];
+      const secs = normalizeSections(secRes.data?.data || []);
       setSections(secs);
       setSubjects(subRes.data?.data || []);
       setFaculty(facRes.data?.data || []);

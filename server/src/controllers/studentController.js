@@ -3,6 +3,7 @@ const { query, withTransaction } = require('../config/db');
 const { hashPassword } = require('../utils/hash');
 const { logAudit } = require('../utils/audit');
 const { calculateAttendanceStats } = require('../utils/attendanceCalculator');
+const { formatSectionName } = require('../utils/sectionUtils');
 
 const studentSchema = z.object({
   email: z.string().email(),
@@ -103,10 +104,14 @@ const getStudents = async (req, res, next) => {
     `;
 
     const records = await query(sql, params);
+    const formattedRecords = records.map((r) => ({
+      ...r,
+      section_name: formatSectionName(r.section_name)
+    }));
 
     res.json({
       success: true,
-      data: records,
+      data: formattedRecords,
       pagination: {
         total,
         page: safePage,
@@ -142,7 +147,13 @@ const getStudentById = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
-    res.json({ success: true, data: students[0] });
+    res.json({
+      success: true,
+      data: {
+        ...students[0],
+        section_name: formatSectionName(students[0].section_name)
+      }
+    });
   } catch (err) {
     next(err);
   }

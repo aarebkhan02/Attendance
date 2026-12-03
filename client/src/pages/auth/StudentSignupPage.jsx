@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import api from '../../api/client';
 import { UserPlus, ShieldAlert, ArrowRight, LogIn } from 'lucide-react';
 import { PasswordInput } from '../../components/common/PasswordInput';
+import { normalizeSections } from '../../utils/sectionUtils';
 
 export const StudentSignupPage = () => {
   const { registerStudent } = useAuth();
@@ -43,7 +44,10 @@ export const StudentSignupPage = () => {
         setFetchingOptions(true);
         const res = await api.get('/api/auth/student-options');
         if (res.data?.success && res.data.data) {
-          setOptions(res.data.data);
+          setOptions({
+            ...res.data.data,
+            sections: normalizeSections(res.data.data.sections || [])
+          });
         }
       } catch (err) {
         console.error('Failed to load academic options:', err);

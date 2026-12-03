@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../api/client';
 import { Modal } from '../common/Modal';
 import { AlertBanner, EmptyState } from '../common/Feedback';
+import { normalizeSections } from '../../utils/sectionUtils';
 import { Users, Calendar, Save, Search, Info } from 'lucide-react';
 
 function getTodayLocalDate() {
@@ -55,7 +56,7 @@ export const AddAttendanceModal = ({ isOpen, onClose, onSaved }) => {
         setDepartments(deptRes.data?.data || []);
         setCourses(courseRes.data?.data || []);
         setSemesters(semRes.data?.data || []);
-        setSections(secRes.data?.data || []);
+        setSections(normalizeSections(secRes.data?.data || []));
       } catch (err) {
         if (active) {
           setError(err.response?.data?.message || 'Failed to load academic details.');

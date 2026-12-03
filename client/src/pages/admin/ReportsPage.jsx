@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api, { API_BASE_URL } from '../../api/client';
 import { PageHeader } from '../../components/common/PageHeader';
 import { ErrorState, EmptyState } from '../../components/common/Feedback';
+import { normalizeSections } from '../../utils/sectionUtils';
 import { FileSpreadsheet, AlertTriangle, ShieldCheck } from 'lucide-react';
 
 export const ReportsPage = () => {
@@ -22,7 +23,7 @@ export const ReportsPage = () => {
         api.get('/api/academic/sections')
       ]);
       setSubjects(subRes.data?.data || []);
-      setSections(secRes.data?.data || []);
+      setSections(normalizeSections(secRes.data?.data || []));
     } catch (err) {
       console.error(err);
     }

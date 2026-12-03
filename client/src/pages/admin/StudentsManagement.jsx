@@ -4,6 +4,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { AlertBanner, ErrorState, EmptyState } from '../../components/common/Feedback';
+import { normalizeSections } from '../../utils/sectionUtils';
 import { Search, Plus, Upload, Users, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 
 export const StudentsManagement = () => {
@@ -114,7 +115,7 @@ export const StudentsManagement = () => {
       setDepartments(deptRes.data?.data || []);
       setCourses(courseRes.data?.data || []);
       setSemesters(semRes.data?.data || []);
-      setSections(secRes.data?.data || []);
+      setSections(normalizeSections(secRes.data?.data || []));
     } catch (err) {
       console.error(err);
     }

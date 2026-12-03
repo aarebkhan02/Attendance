@@ -4,6 +4,7 @@ import api from '../../api/client';
 import { PageHeader } from '../../components/common/PageHeader';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { ErrorState, EmptyState } from '../../components/common/Feedback';
+import { formatSectionName } from '../../utils/sectionUtils';
 import { QrCode, RefreshCw, Users, CheckCircle2, Play } from 'lucide-react';
 
 export const QrSessionPage = () => {
@@ -213,7 +214,7 @@ export const QrSessionPage = () => {
               <div className="text-left min-w-0">
                 <span className="font-mono text-xs font-bold text-indigo-600">{activeSession.subject_code}</span>
                 <h2 className="text-base font-bold text-slate-900 leading-tight">{activeSession.subject_name}</h2>
-                <p className="text-xs text-slate-500">Section {activeSession.section_name}</p>
+                <p className="text-xs text-slate-500">{formatSectionName(activeSession.section_name)}</p>
               </div>
 
               <div className="text-left sm:text-right shrink-0">

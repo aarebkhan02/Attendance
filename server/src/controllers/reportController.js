@@ -1,6 +1,7 @@
 const ExcelJS = require('exceljs');
 const { query } = require('../config/db');
 const { calculateAttendanceStats } = require('../utils/attendanceCalculator');
+const { formatSectionName } = require('../utils/sectionUtils');
 
 const getAttendanceReport = async (req, res, next) => {
   try {
@@ -75,7 +76,11 @@ const getAttendanceReport = async (req, res, next) => {
     sql += ' ORDER BY cs.session_date DESC, s.roll_number ASC LIMIT 500';
 
     const records = await query(sql, params);
-    res.json({ success: true, count: records.length, data: records });
+    const formatted = records.map((r) => ({
+      ...r,
+      section_name: formatSectionName(r.section_name)
+    }));
+    res.json({ success: true, count: formatted.length, data: formatted });
   } catch (err) {
     next(err);
   }
@@ -159,6 +164,7 @@ const getDefaultersReport = async (req, res, next) => {
       if (stats.isDefaulter) {
         defaulters.push({
           ...row,
+          section_name: formatSectionName(row.section_name),
           ...stats
         });
       }
@@ -232,7 +238,7 @@ const exportAttendanceExcel = async (req, res, next) => {
         session_date: r.session_date,
         subject_code: r.subject_code,
         subject_name: r.subject_name,
-        section_name: r.section_name,
+        section_name: formatSectionName(r.section_name),
         roll_number: r.roll_number,
         student_name: `${r.first_name} ${r.last_name}`,
         status: r.status,
