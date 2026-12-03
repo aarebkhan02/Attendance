@@ -3,8 +3,9 @@ import api from '../../api/client';
 import { Badge } from '../../components/common/Badge';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
+import { AddAttendanceModal } from '../../components/attendance/AddAttendanceModal';
 import { AlertBanner, ErrorState, EmptyState } from '../../components/common/Feedback';
-import { Edit, ClipboardCheck } from 'lucide-react';
+import { Edit, ClipboardCheck, Plus } from 'lucide-react';
 
 export const AttendanceRecordsPage = () => {
   const [records, setRecords] = useState([]);
@@ -26,6 +27,7 @@ export const AttendanceRecordsPage = () => {
   const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [showAddModal, setShowAddModal] = useState(false);
 
   const fetchFilters = async () => {
     try {
@@ -106,6 +108,16 @@ export const AttendanceRecordsPage = () => {
       <PageHeader
         title="Attendance Records"
         subtitle="Audit and inspect individual student attendance marks with change tracking."
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="ui-btn-primary w-full sm:w-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Attendance</span>
+          </button>
+        }
       />
 
       <AlertBanner type="success" message={message} onDismiss={() => setMessage('')} />
@@ -342,6 +354,16 @@ export const AttendanceRecordsPage = () => {
           </form>
         )}
       </Modal>
+
+      <AddAttendanceModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onSuccess={(successMsg) => {
+          setShowAddModal(false);
+          setMessage(successMsg);
+          fetchRecords();
+        }}
+      />
     </div>
   );
 };

@@ -20,6 +20,43 @@ const patchAttendanceSchema = z.object({
   reason: z.string().min(3, 'A mandatory reason is required for editing finalized attendance records')
 });
 
+const addAttendanceSchema = z.object({
+  sessionId: z.coerce.number().int().positive('Valid sessionId is required'),
+  records: z.array(
+    z.object({
+      studentId: z.coerce.number().int().positive('Valid studentId is required'),
+      status: z.enum(['PRESENT', 'ABSENT', 'LATE', 'EXCUSED']),
+      remarks: z.string().trim().max(255, 'Remarks cannot exceed 255 characters').optional().nullable()
+    })
+  ).min(1, 'At least one student record is required')
+});
+
+const ensureSessionAccess = async (user, session, executor = null) => {
+  if (user.role === 'admin') return;
+  if (user.role !== 'faculty' || !user.facultyId) {
+    const err = new Error('You are not authorized to access this class session');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  if (Number(session.faculty_id) === Number(user.facultyId)) return;
+
+  const sql = `
+    SELECT id
+    FROM faculty_assignments
+    WHERE faculty_id = ? AND subject_id = ? AND section_id = ?
+    LIMIT 1
+  `;
+  const params = [user.facultyId, session.subject_id, session.section_id];
+  const rows = executor ? (await executor.execute(sql, params))[0] : await query(sql, params);
+
+  if (!rows || rows.length === 0) {
+    const err = new Error('You are not authorized to record attendance for this class session');
+    err.statusCode = 403;
+    throw err;
+  }
+};
+
 const getAttendanceBySession = async (req, res, next) => {
   try {
     const { id } = req.params; // session_id
@@ -67,6 +104,211 @@ const getAttendanceBySession = async (req, res, next) => {
     });
   } catch (err) {
     next(err);
+  }
+};
+
+const getSectionStudentsForSession = async (req, res, next) => {
+  try {
+    const rawId = String(req.params.id ?? '').trim();
+    if (!/^\d+$/.test(rawId) || Number(rawId) < 1) {
+      return res.status(400).json({ success: false, message: 'Invalid class session ID' });
+    }
+    const sessionId = Number(rawId);
+
+    const [session] = await query(
+      `SELECT cs.*,
+              sub.name AS subject_name, sub.code AS subject_code,
+              sec.name AS section_name,
+              sem.semester_number,
+              c.id AS course_id, c.name AS course_name, c.code AS course_code,
+              d.id AS department_id, d.name AS department_name,
+              f.first_name AS faculty_first_name, f.last_name AS faculty_last_name
+       FROM class_sessions cs
+       JOIN subjects sub ON cs.subject_id = sub.id
+       JOIN sections sec ON cs.section_id = sec.id
+       JOIN semesters sem ON sec.semester_id = sem.id
+       JOIN courses c ON sem.course_id = c.id
+       JOIN departments d ON c.department_id = d.id
+       JOIN faculty f ON cs.faculty_id = f.id
+       WHERE cs.id = ?`,
+      [sessionId]
+    );
+
+    if (!session) {
+      return res.status(404).json({ success: false, message: 'Class session not found' });
+    }
+
+    if (session.status === 'CANCELLED') {
+      return res.status(400).json({ success: false, message: 'Cannot load students for a cancelled session' });
+    }
+
+    await ensureSessionAccess(req.user, session);
+
+    const students = await query(
+      `SELECT s.id AS student_id,
+              s.admission_number,
+              s.roll_number,
+              s.first_name,
+              s.last_name,
+              s.current_section_id,
+              ar.id AS existing_attendance_id,
+              ar.status AS existing_status,
+              ar.marked_mode AS existing_marked_mode,
+              ar.remarks AS existing_remarks
+       FROM students s
+       JOIN users u ON s.user_id = u.id
+       LEFT JOIN attendance_records ar ON ar.session_id = ? AND ar.student_id = s.id
+       WHERE s.current_section_id = ? AND u.is_active = 1
+       ORDER BY s.roll_number ASC`,
+      [sessionId, session.section_id]
+    );
+
+    res.json({
+      success: true,
+      session,
+      students
+    });
+  } catch (err) {
+    if (err?.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
+    next(err);
+  }
+};
+
+const addAttendanceRecords = async (req, res) => {
+  try {
+    const sessionId = Number(req.body.sessionId);
+    const records = req.body.records;
+    const userId = req.user.id;
+
+    // Prevent duplicate student entries within the submitted payload
+    const studentIds = records.map((r) => Number(r.studentId));
+    const uniqueStudentIds = new Set(studentIds);
+    if (uniqueStudentIds.size !== studentIds.length) {
+      return res.status(400).json({
+        success: false,
+        message: 'Duplicate student entries found in attendance submission.'
+      });
+    }
+
+    const result = await withTransaction(async (conn) => {
+      const [sessionRows] = await conn.execute(
+        'SELECT id, faculty_id, subject_id, section_id, status FROM class_sessions WHERE id = ? FOR UPDATE',
+        [sessionId]
+      );
+      const session = sessionRows[0];
+
+      if (!session) {
+        const err = new Error('Class session not found');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      if (session.status === 'CANCELLED') {
+        const err = new Error('Cannot record attendance for a cancelled session');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      await ensureSessionAccess(req.user, session, conn);
+
+      const placeholders = studentIds.map(() => '?').join(', ');
+      const [studentRows] = await conn.execute(
+        `SELECT s.id, s.roll_number, s.current_section_id, u.is_active
+         FROM students s
+         JOIN users u ON s.user_id = u.id
+         WHERE s.id IN (${placeholders})
+         FOR UPDATE`,
+        studentIds
+      );
+
+      if (studentRows.length !== studentIds.length || studentRows.some((s) => Number(s.is_active) !== 1)) {
+        const err = new Error('One or more selected students do not exist or are inactive.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const wrongSectionStudents = studentRows.filter(
+        (s) => Number(s.current_section_id) !== Number(session.section_id)
+      );
+      if (wrongSectionStudents.length > 0) {
+        const rolls = wrongSectionStudents.map((s) => s.roll_number).join(', ');
+        const err = new Error(
+          `Student(s) ${rolls} do not belong to the selected session's section.`
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const [existingRows] = await conn.execute(
+        `SELECT ar.student_id, s.roll_number
+         FROM attendance_records ar
+         JOIN students s ON ar.student_id = s.id
+         WHERE ar.session_id = ? AND ar.student_id IN (${placeholders})
+         FOR UPDATE`,
+        [sessionId, ...studentIds]
+      );
+
+      if (existingRows.length > 0) {
+        const dupRolls = existingRows.map((r) => r.roll_number).join(', ');
+        const err = new Error(
+          `Duplicate attendance prevented: attendance record already exists for student(s) ${dupRolls} in this session.`
+        );
+        err.statusCode = 409;
+        throw err;
+      }
+
+      for (const rec of records) {
+        await conn.execute(
+          `INSERT INTO attendance_records
+           (session_id, student_id, status, marked_mode, remarks, updated_by)
+           VALUES (?, ?, ?, 'MANUAL', ?, ?)`,
+          [sessionId, Number(rec.studentId), rec.status, rec.remarks || null, userId]
+        );
+      }
+
+      return { insertedCount: records.length };
+    });
+
+    await logAudit({
+      userId,
+      action: 'ADD_ATTENDANCE',
+      entity: 'attendance_records',
+      entityId: sessionId,
+      newValues: { totalRecords: result.insertedCount, studentIds },
+      ipAddress: req.ip
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: `Successfully saved attendance for ${result.insertedCount} student${result.insertedCount === 1 ? '' : 's'}.`,
+      data: {
+        sessionId,
+        insertedCount: result.insertedCount
+      }
+    });
+  } catch (err) {
+    if (err?.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
+    if (err?.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        success: false,
+        message: 'Duplicate attendance prevented: attendance already exists for one or more selected students in this session.'
+      });
+    }
+    if (err?.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid session, student, or user reference.'
+      });
+    }
+    console.error('Error adding attendance records:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to save attendance records. No changes were committed.'
+    });
   }
 };
 
@@ -252,9 +494,12 @@ const finalizeAttendance = async (req, res, next) => {
 };
 
 module.exports = {
+  addAttendanceSchema,
   manualAttendanceSchema,
   patchAttendanceSchema,
   getAttendanceBySession,
+  getSectionStudentsForSession,
+  addAttendanceRecords,
   submitManualAttendance,
   patchAttendanceRecord,
   finalizeAttendance
